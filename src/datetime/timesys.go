@@ -1,66 +1,83 @@
 package datetime
 
-/***** CONST ***********************************/
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
 
 type TimeSys uint8
 
 const (
-	TIME_SYS_NONE     TimeSys = iota // used when Time represents a time interval rather than an epoch
-	TIME_SYS_TAI                     // international atomic time
-	TIME_SYS_TT                      // terrestrial time
-	TIME_SYS_UTC                     // coordinate universal time
-	TIME_SYS_GPST                    // GPS time
-	TIME_SYS_GLONASST                // GLONASS time
-	TIME_SYS_BDT                     // BDS time
-	TIME_SYS_GST                     // Galileo time
+	TimeSysNone     TimeSys = iota // used when Time represents a time interval rather than an epoch
+	TimeSysTAI                     // international atomic time
+	TimeSysTT                      // terrestrial time
+	TimeSysUTC                     // coordinate universal time
+	TimeSysGPST                    // GPS time, QZSS time
+	TimeSysGLONASST                // GLONASS time
+	TimeSysBDT                     // BDS time
+	TimeSysGST                     // Galileo time, NavIC time
 )
-
-/***** FUNCTION ********************************/
 
 func TimeSys2Str(s TimeSys) string {
 	switch s {
-	case TIME_SYS_NONE:
+	case TimeSysNone:
 		return "NONE"
-	case TIME_SYS_TAI:
+	case TimeSysTAI:
 		return "TAI"
-	case TIME_SYS_TT:
+	case TimeSysTT:
 		return "TT"
-	case TIME_SYS_UTC:
+	case TimeSysUTC:
 		return "UTC"
-	case TIME_SYS_GPST:
+	case TimeSysGPST:
 		return "GPST"
-	case TIME_SYS_GLONASST:
+	case TimeSysGLONASST:
 		return "GLONASST"
-	case TIME_SYS_BDT:
+	case TimeSysBDT:
 		return "BDT"
-	case TIME_SYS_GST:
+	case TimeSysGST:
 		return "GST"
 	default:
 		return ""
 	}
 }
 
-/***********************************************/
-
 func Str2TimeSys(s string) (TimeSys, bool) {
 	switch s {
 	case "NONE":
-		return TIME_SYS_NONE, true
+		return TimeSysNone, true
 	case "TAI":
-		return TIME_SYS_TAI, true
+		return TimeSysTAI, true
 	case "TT":
-		return TIME_SYS_TT, true
+		return TimeSysTT, true
 	case "UTC":
-		return TIME_SYS_UTC, true
-	case "GPST", "GPS":
-		return TIME_SYS_GPST, true
-	case "GLONASST", "GLONASS":
-		return TIME_SYS_GLONASST, true
+		return TimeSysUTC, true
+	case "GPST", "GPS", "QZS":
+		return TimeSysGPST, true
+	case "GLONASST", "GLO":
+		return TimeSysGLONASST, true
 	case "BDT", "BDS":
-		return TIME_SYS_BDT, true
-	case "GST", "GAL":
-		return TIME_SYS_GST, true
+		return TimeSysBDT, true
+	case "GST", "GAL", "IRN":
+		return TimeSysGST, true
 	default:
-		return TIME_SYS_NONE, false
+		return TimeSysNone, false
 	}
+}
+
+func (s *TimeSys) UnmarshalJSON(data []byte) error {
+	var str string
+
+	if err := json.Unmarshal(data, &str); err != nil {
+		return err
+	}
+
+	sys, ok := Str2TimeSys(strings.ToUpper(str))
+
+	if !ok {
+		return fmt.Errorf("invalid time system %#q", str)
+	}
+
+	*s = sys
+	return nil
 }

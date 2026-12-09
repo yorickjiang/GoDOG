@@ -1,6 +1,8 @@
 package datetime
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -22,24 +24,20 @@ type Time struct {
 	ordDec float64 // decimal part of ordinal
 }
 
-/***** FUNCTION ********************************/
-
 func (t *Time) judgeOrd() {
 	var tmp int32 = int32(math.Floor(t.ordDec))
 	t.ordInt += tmp
 	t.ordDec -= float64(tmp)
 
-	if math.Abs(t.ordDec)*float64(DAY2SECOND) < TIME_EPSILON {
+	if math.Abs(t.ordDec)*float64(Day2Second) < TimeEpsilon {
 		t.ordDec = 0
 	}
 
-	if math.Abs(t.ordDec-1)*float64(DAY2SECOND) < TIME_EPSILON {
+	if math.Abs(t.ordDec-1)*float64(Day2Second) < TimeEpsilon {
 		t.ordInt += 1
 		t.ordDec = 0
 	}
 }
-
-/***********************************************/
 
 // Construct using ordinal.
 func NewTime(sys TimeSys, ordInt int32, ordDec float64) Time {
@@ -48,34 +46,33 @@ func NewTime(sys TimeSys, ordInt int32, ordDec float64) Time {
 	return t
 }
 
-/***********************************************/
-
-func DateTime2Time(sys TimeSys, year int32, month, day, hour, minute uint8, second float64) Time {
-	// if sys == TIME_SYS_NONE {
-	// 	panic(fmt.Sprintf("time system cannot be '%s'", TimeSys2Str(sys)))
-	// }
-
+func DateTime2Time(sys TimeSys, year int32, month, day, hour, minute uint8, second float64) (Time, error) {
 	if hour > 23 {
-		panic("hour must be in 0..23")
+		return Time{}, fmt.Errorf("hour must be in 0..23")
 	}
 
 	if minute > 59 {
-		panic("minute must be in 0..59")
+		return Time{}, fmt.Errorf("minute must be in 0..59")
 	}
 
-	ordInt := ymd2ord(year, month, day)
-	mjd := ordInt + _ORD0_MJD
+	ordInt, err := ymd2ord(year, month, day)
+
+	if err != nil {
+		return Time{}, err
+	}
+
+	mjd := ordInt + ord0MJD
 	var leapVal int8 = 0
 	var leapTot int16 = 0
 
 	switch sys {
-	case TIME_SYS_UTC:
+	case TimeSysUTC:
 		leapVal, leapTot = getLeapSec(mjd)
 
 		if hour != 23 || minute != 59 {
 			leapVal = 0
 		}
-	case TIME_SYS_GLONASST:
+	case TimeSysGLONASST:
 		if hour >= 3 {
 			leapVal, leapTot = getLeapSec(mjd)
 		} else {
@@ -87,19 +84,17 @@ func DateTime2Time(sys TimeSys, year int32, month, day, hour, minute uint8, seco
 		}
 	}
 
-	var maxSec int8 = int8(MINUTE2SECOND) + leapVal
+	var maxSec int8 = int8(Minute2Second) + leapVal
 
 	if second < 0 || second >= float64(maxSec) {
-		panic(fmt.Sprintf("second must be in [0, %d)", maxSec))
+		return Time{}, fmt.Errorf("second must be in [0, %d)", maxSec)
 	}
 
-	var ordDec float64 = float64(hour)*HOUR2DAY + float64(minute)*MINUTE2DAY + (second+float64(leapTot))*SECOND2DAY
-	return NewTime(sys, ordInt, ordDec)
+	ordDec := float64(hour)*Hour2Day + float64(minute)*Minute2Day + (second+float64(leapTot))*Second2Day
+	return NewTime(sys, ordInt, ordDec), nil
 }
 
-/***********************************************/
-
-func YearDoySod2Time(sys TimeSys, year int32, doy uint16, sod float64) Time {
+func YearDoySod2Time(sys TimeSys, year int32, doy uint16, sod float64) (Time, error) {
 	var maxDoy uint16 = 365
 
 	if isLeapYear(year) {
@@ -107,54 +102,52 @@ func YearDoySod2Time(sys TimeSys, year int32, doy uint16, sod float64) Time {
 	}
 
 	if doy < 1 || doy > maxDoy {
-		panic(fmt.Sprintf("day of year must be in 1..%d", maxDoy))
+		return Time{}, fmt.Errorf("day of year must be in 1..%d", maxDoy)
 	}
 
-	ordInt := ymd2ord(year, 1, 1) + int32(doy) - 1
-	mjd := ordInt + _ORD0_MJD
+	ordInt, _ := ymd2ord(year, 1, 1)
+	ordInt += int32(doy) - 1
+	mjd := ordInt + ord0MJD
 	var leapVal int8 = 0
 	var leapTot int16 = 0
 
 	switch sys {
-	case TIME_SYS_UTC:
+	case TimeSysUTC:
 		leapVal, leapTot = getLeapSec(mjd)
-	case TIME_SYS_GLONASST:
+	case TimeSysGLONASST:
 		leapVal, leapTot = getLeapSec(mjd - 1)
 	}
 
-	maxSod := int32(DAY2SECOND) + int32(leapVal)
+	maxSod := int32(Day2Second) + int32(leapVal)
 
 	if sod < 0 || sod >= float64(maxSod) {
-		panic(fmt.Sprintf("sod must be in [0, %d)", maxSod))
+		return Time{}, fmt.Errorf("sod must be in [0, %d)", maxSod)
 	}
 
-	return NewTime(sys, ordInt, (sod+float64(leapTot))*SECOND2DAY)
+	ordDec := (sod + float64(leapTot)) * Second2Day
+	return NewTime(sys, ordInt, ordDec), nil
 }
 
-/***********************************************/
-
-func WeekSow2Time(sys TimeSys, week int32, sow float64) Time {
-	if sow < 0.0 || sow >= float64(WEEK2SECOND) {
-		panic(fmt.Sprintf("sow must be in [0, %d)", WEEK2SECOND))
+func WeekSow2Time(sys TimeSys, week int32, sow float64) (Time, error) {
+	if sow < 0.0 || sow >= float64(Week2Second) {
+		return Time{}, fmt.Errorf("sow must be in [0, %d)", Week2Second)
 	}
 
-	dt := NewTime(sys, week*int32(WEEK2DAY), sow*SECOND2DAY)
+	dt := NewTime(sys, week*int32(Week2Day), sow*Second2Day)
 
 	switch sys {
-	case TIME_SYS_GPST:
-		return TIME_GPST0.Add(dt)
-	case TIME_SYS_BDT:
-		return TIME_BDT0.Add(dt)
-	case TIME_SYS_GST:
-		return TIME_GST0.Add(dt)
+	case TimeSysGPST:
+		return TimeGPST0.Add(dt), nil
+	case TimeSysBDT:
+		return TimeBDT0.Add(dt), nil
+	case TimeSysGST:
+		return TimeGST0.Add(dt), nil
 	default:
-		return dt
+		return dt, nil
 	}
 }
 
-/***********************************************/
-
-func Now2Time(sys TimeSys) Time {
+func Now2Time(sys TimeSys) (Time, error) {
 	tNow := time.Now().UTC()
 	year := int32(tNow.Year())
 	month := uint8(tNow.Month())
@@ -166,50 +159,45 @@ func Now2Time(sys TimeSys) Time {
 	return DateTime2Time(sys, year, month, day, hour, minute, second)
 }
 
-/***********************************************/
-
 func Mjd2Time(sys TimeSys, mjd float64) Time {
 	mjdInt := int32(math.Floor(mjd))
-	ordInt := mjdInt - _ORD0_MJD
+	ordInt := mjdInt - ord0MJD
 	var leapVal int8 = 0
 	var leapTot int16 = 0
 
 	switch sys {
-	case TIME_SYS_UTC:
+	case TimeSysUTC:
 		leapVal, leapTot = getLeapSec(mjdInt)
-	case TIME_SYS_GLONASST:
+	case TimeSysGLONASST:
 		leapVal, leapTot = getLeapSec(mjdInt - 1)
 	}
 
-	maxSod := int32(DAY2SECOND) + int32(leapVal)
-	ordDec := ((mjd-float64(mjdInt))*float64(maxSod) + float64(leapTot)) * SECOND2DAY
+	maxSod := int32(Day2Second) + int32(leapVal)
+	ordDec := ((mjd-float64(mjdInt))*float64(maxSod) + float64(leapTot)) * Second2Day
 	return NewTime(sys, ordInt, ordDec)
 }
 
-/***********************************************/
-
 func Seconds2Time(seconds float64) Time {
-	tmp := seconds * SECOND2DAY
+	tmp := seconds * Second2Day
 	ordInt := int32(math.Floor(tmp))
-	return NewTime(TIME_SYS_NONE, ordInt, tmp-float64(ordInt))
+	return NewTime(TimeSysNone, ordInt, tmp-float64(ordInt))
 }
 
-/***********************************************/
-
-func Str2Time(str string) (t Time) {
+func Str2Time(str string) (Time, error) {
 	subs := strings.Fields(str)
-	var sys TimeSys
-	var err error
 
 	if len(subs) == 0 {
-		panic("invalid time format")
+		return Time{}, errors.New("invalid time format")
 	}
 
 	sys, ok := Str2TimeSys(strings.ToUpper(subs[0]))
 
 	if !ok {
-		panic("invalid time system")
+		return Time{}, errors.New("invalid time system")
 	}
+
+	var err error
+	var t Time
 
 	switch len(subs) {
 	case 7:
@@ -220,40 +208,40 @@ func Str2Time(str string) (t Time) {
 		year, err = strconv.ParseInt(subs[1], 10, 32)
 
 		if err != nil {
-			panic("invalid year")
+			return Time{}, errors.New("invalid year")
 		}
 
 		month, err = strconv.ParseUint(subs[2], 10, 8)
 
 		if err != nil {
-			panic("invalid month")
+			return Time{}, errors.New("invalid month")
 		}
 
 		day, err = strconv.ParseUint(subs[3], 10, 8)
 
 		if err != nil {
-			panic("invalid day")
+			return Time{}, errors.New("invalid day")
 		}
 
 		hour, err = strconv.ParseUint(subs[4], 10, 8)
 
 		if err != nil {
-			panic("invalid hour")
+			return Time{}, errors.New("invalid hour")
 		}
 
 		minute, err = strconv.ParseUint(subs[5], 10, 8)
 
 		if err != nil {
-			panic("invalid minute")
+			return Time{}, errors.New("invalid minute")
 		}
 
 		second, err = strconv.ParseFloat(subs[6], 64)
 
 		if err != nil {
-			panic("invalid second")
+			return Time{}, errors.New("invalid second")
 		}
 
-		t = DateTime2Time(sys, int32(year), uint8(month), uint8(day), uint8(hour), uint8(minute), second)
+		t, err = DateTime2Time(sys, int32(year), uint8(month), uint8(day), uint8(hour), uint8(minute), second)
 	case 4:
 		var year int64
 		var doy uint64
@@ -262,22 +250,22 @@ func Str2Time(str string) (t Time) {
 		year, err = strconv.ParseInt(subs[1], 10, 32)
 
 		if err != nil {
-			panic("invalid year")
+			return Time{}, errors.New("invalid year")
 		}
 
 		doy, err = strconv.ParseUint(subs[2], 10, 32)
 
 		if err != nil {
-			panic("invalid day of year")
+			return Time{}, errors.New("invalid day of year")
 		}
 
 		sod, err = strconv.ParseFloat(subs[3], 64)
 
 		if err != nil {
-			panic("invalid second of day")
+			return Time{}, errors.New("invalid second of day")
 		}
 
-		t = YearDoySod2Time(sys, int32(year), uint16(doy), sod)
+		t, err = YearDoySod2Time(sys, int32(year), uint16(doy), sod)
 	case 3:
 		var week int64
 		var sow float64
@@ -285,122 +273,119 @@ func Str2Time(str string) (t Time) {
 		week, err = strconv.ParseInt(subs[1], 10, 32)
 
 		if err != nil {
-			panic("invalid week")
+			return Time{}, errors.New("invalid week")
 		}
 
 		sow, err = strconv.ParseFloat(subs[2], 64)
 
 		if err != nil {
-			panic("invalid second of week")
+			return Time{}, errors.New("invalid second of week")
 		}
 
-		t = WeekSow2Time(sys, int32(week), sow)
+		t, err = WeekSow2Time(sys, int32(week), sow)
 	default:
-		panic("invalid time format")
+		return Time{}, errors.New("invalid time format")
 	}
 
-	return t
+	if err != nil {
+		return Time{}, err
+	}
+
+	return t, nil
 }
 
-/***********************************************/
+func (t *Time) UnmarshalJSON(data []byte) error {
+	var str string
+
+	if err := json.Unmarshal(data, &str); err != nil {
+		return err
+	}
+
+	parsed, err := Str2Time(str)
+
+	if err != nil {
+		return err
+	}
+
+	*t = parsed
+	return nil
+}
 
 func (t *Time) Convert(sys TimeSys) {
 	if sys == t.sys {
 		return
 	}
 
-	if t.sys == TIME_SYS_NONE || sys == TIME_SYS_NONE {
+	if t.sys == TimeSysNone || sys == TimeSysNone ||
+		(t.sys == TimeSysGPST && sys == TimeSysGST) ||
+		(t.sys == TimeSysGST && sys == TimeSysGPST) {
 		t.sys = sys
 		return
 	}
 
 	// Convert to TAI first.
 	switch t.sys {
-	case TIME_SYS_TT:
-		t.AddEq(Seconds2Time(DELTA_TAI_TT))
-	case TIME_SYS_UTC:
-		t.AddEq(Seconds2Time(DELTA_TAI_UTC))
-	case TIME_SYS_GPST:
-		t.AddEq(Seconds2Time(DELTA_TAI_GPST))
-	case TIME_SYS_GLONASST:
-		t.AddEq(Seconds2Time(DELTA_TAI_UTC - DELTA_GLOT_UTC))
-	case TIME_SYS_BDT:
-		t.AddEq(Seconds2Time(DELTA_TAI_BDT))
-	case TIME_SYS_GST:
-		t.AddEq(Seconds2Time(DELTA_TAI_GST))
+	case TimeSysTT:
+		t.AddEq(Seconds2Time(DeltaTAITT))
+	case TimeSysUTC:
+		t.AddEq(Seconds2Time(DeltaTAIUTC))
+	case TimeSysGPST:
+		t.AddEq(Seconds2Time(DeltaTAIGPST))
+	case TimeSysGLONASST:
+		t.AddEq(Seconds2Time(DeltaTAIUTC - DeltaGLOTUTC))
+	case TimeSysBDT:
+		t.AddEq(Seconds2Time(DeltaTAIBDT))
+	case TimeSysGST:
+		t.AddEq(Seconds2Time(DeltaTAIGST))
 	}
 
-	t.sys = TIME_SYS_TAI
+	t.sys = TimeSysTAI
 
 	// Convert from TAI to the target system.
 	switch sys {
-	case TIME_SYS_TT:
-		t.SubEq(Seconds2Time(DELTA_TAI_TT))
-	case TIME_SYS_UTC:
-		t.SubEq(Seconds2Time(DELTA_TAI_UTC))
-	case TIME_SYS_GPST:
-		t.SubEq(Seconds2Time(DELTA_TAI_GPST))
-	case TIME_SYS_GLONASST:
-		t.SubEq(Seconds2Time(DELTA_TAI_UTC - DELTA_GLOT_UTC))
-	case TIME_SYS_BDT:
-		t.SubEq(Seconds2Time(DELTA_TAI_BDT))
-	case TIME_SYS_GST:
-		t.SubEq(Seconds2Time(DELTA_TAI_GST))
+	case TimeSysTT:
+		t.SubEq(Seconds2Time(DeltaTAITT))
+	case TimeSysUTC:
+		t.SubEq(Seconds2Time(DeltaTAIUTC))
+	case TimeSysGPST:
+		t.SubEq(Seconds2Time(DeltaTAIGPST))
+	case TimeSysGLONASST:
+		t.SubEq(Seconds2Time(DeltaTAIUTC - DeltaGLOTUTC))
+	case TimeSysBDT:
+		t.SubEq(Seconds2Time(DeltaTAIBDT))
+	case TimeSysGST:
+		t.SubEq(Seconds2Time(DeltaTAIGST))
 	}
 
 	t.sys = sys
 }
-
-/***********************************************/
 
 func (t Time) Converted(sys TimeSys) Time {
 	t.Convert(sys)
 	return t
 }
 
-/***********************************************/
-
 func Positive(t Time) Time {
 	return t
 }
-
-/***********************************************/
 
 func Negative(t Time) Time {
 	return NewTime(t.sys, -t.ordInt, -t.ordDec)
 }
 
-/***********************************************/
-
 func (t *Time) AddEq(other Time) {
-	// if other.sys != TIME_SYS_NONE {
-	// 	panic(fmt.Sprintf("time system of the second operand is not '%s'", TimeSys2Name[TIME_SYS_NONE]))
-	// }
-
 	t.ordDec += other.ordDec
 	t.ordInt += other.ordInt
 	t.judgeOrd()
 }
 
-/***********************************************/
-
 func (t *Time) SubEq(other Time) {
-	// if other.sys != TIME_SYS_NONE {
-	// 	panic(fmt.Sprintf("time system of the second operand is not '%s'", TimeSys2Name[TIME_SYS_NONE]))
-	// }
-
 	t.ordDec -= other.ordDec
 	t.ordInt -= other.ordInt
 	t.judgeOrd()
 }
 
-/***********************************************/
-
 func (t *Time) MulEq(c float64) {
-	// if t.sys != TIME_SYS_NONE {
-	// 	panic(fmt.Sprintf("time system is not '%s'", TimeSys2Name[TIME_SYS_NONE]))
-	// }
-
 	tmp := float64(t.ordInt) * c
 	t.ordInt = int32(math.Floor(tmp))
 	tmp -= float64(t.ordInt)
@@ -410,13 +395,7 @@ func (t *Time) MulEq(c float64) {
 	t.judgeOrd()
 }
 
-/***********************************************/
-
 func (t *Time) DivEq(c float64) {
-	// if t.sys != TIME_SYS_NONE {
-	// 	panic(fmt.Sprintf("time system is not '%s'", TimeSys2Name[TIME_SYS_NONE]))
-	// }
-
 	tmp := float64(t.ordInt) / c
 	t.ordInt = int32(math.Floor(tmp))
 	tmp -= float64(t.ordInt)
@@ -426,113 +405,81 @@ func (t *Time) DivEq(c float64) {
 	t.judgeOrd()
 }
 
-/***********************************************/
-
 func (t Time) Add(other Time) Time {
 	t.AddEq(other)
 	return t
 }
 
-/***********************************************/
-
 func (t Time) Sub(other Time) Time {
-	if other.sys == TIME_SYS_NONE {
+	if other.sys == TimeSysNone {
 		t.SubEq(other)
 		return t
 	} else {
 		t.Convert(other.sys)
 		t.SubEq(other)
-		t.sys = TIME_SYS_NONE
+		t.sys = TimeSysNone
 		return t
 	}
 }
-
-/***********************************************/
 
 func (t Time) Mul(c float64) Time {
 	t.MulEq(c)
 	return t
 }
 
-/***********************************************/
-
 func (t Time) Div(c float64) Time {
 	t.DivEq(c)
 	return t
 }
 
-/***********************************************/
-
 func (t Time) Gt(other Time) bool {
 	t.Convert(other.sys)
-	return float64(t.ordInt-other.ordInt)+(t.ordDec-other.ordDec) > TIME_EPSILON/float64(DAY2SECOND)
+	return float64(t.ordInt-other.ordInt)+(t.ordDec-other.ordDec) > TimeEpsilon/float64(Day2Second)
 }
-
-/***********************************************/
 
 func (t Time) Lt(other Time) bool {
 	t.Convert(other.sys)
-	return float64(t.ordInt-other.ordInt)+(t.ordDec-other.ordDec) < -TIME_EPSILON/float64(DAY2SECOND)
+	return float64(t.ordInt-other.ordInt)+(t.ordDec-other.ordDec) < -TimeEpsilon/float64(Day2Second)
 }
-
-/***********************************************/
 
 func (t Time) Eq(other Time) bool {
 	return !t.Gt(other) && !t.Lt(other)
 }
 
-/***********************************************/
-
 func (t Time) Ne(other Time) bool {
 	return !t.Eq(other)
 }
-
-/***********************************************/
 
 func (t Time) Ge(other Time) bool {
 	return !t.Lt(other)
 }
 
-/***********************************************/
-
 func (t Time) Le(other Time) bool {
 	return !t.Gt(other)
 }
-
-/***********************************************/
 
 func (t Time) Sys() TimeSys {
 	return t.sys
 }
 
-/***********************************************/
-
 func (t Time) OrdParts() (int32, float64) {
 	return t.ordInt, t.ordDec
 }
-
-/***********************************************/
 
 func (t Time) OrdInt() int32 {
 	return t.ordInt
 }
 
-/***********************************************/
-
 func (t Time) OrdDec() float64 {
 	return t.ordDec
 }
-
-/***********************************************/
 
 func (t Time) Ord() float64 {
 	return float64(t.ordInt) + t.ordDec
 }
 
-/***********************************************/
-
 func (t Time) DateTime() (year int32, month, day, hour, minute uint8, second float64) {
-	mjd := t.ordInt + _ORD0_MJD
+	mjd := t.ordInt + ord0MJD
 	var leapVal int8 = 0
 	var leapTot int16 = 0
 	ordInt := t.ordInt
@@ -542,20 +489,20 @@ func (t Time) DateTime() (year int32, month, day, hour, minute uint8, second flo
 
 	for {
 		switch t.sys {
-		case TIME_SYS_UTC:
+		case TimeSysUTC:
 			leapVal, leapTot = getLeapSec(mjd)
-		case TIME_SYS_GLONASST:
+		case TimeSysGLONASST:
 			leapVal, leapTot = getLeapSec(mjd - 1)
 		}
 
-		maxSod = int32(DAY2SECOND) + int32(leapVal)
-		sod = ordDec*float64(DAY2SECOND) - float64(leapTot)
+		maxSod = int32(Day2Second) + int32(leapVal)
+		sod = ordDec*float64(Day2Second) - float64(leapTot)
 
-		if sod < -TIME_EPSILON {
+		if sod < -TimeEpsilon {
 			mjd--
 			ordInt--
 			ordDec += 1
-		} else if sod > float64(maxSod)-TIME_EPSILON {
+		} else if sod > float64(maxSod)-TimeEpsilon {
 			mjd++
 			ordInt++
 			ordDec -= 1
@@ -567,113 +514,95 @@ func (t Time) DateTime() (year int32, month, day, hour, minute uint8, second flo
 	year, month, day = ord2ymd(ordInt)
 	hour = 0
 
-	for i := uint8(0); i < DAY2HOUR; i++ {
+	for i := uint8(0); i < Day2Hour; i++ {
 		leapTot = 0
 
-		if t.sys == TIME_SYS_UTC && i == 23 {
+		if t.sys == TimeSysUTC && i == 23 {
 			leapTot = int16(leapVal)
-		} else if t.sys == TIME_SYS_GLONASST && i == 2 {
+		} else if t.sys == TimeSysGLONASST && i == 2 {
 			leapTot = int16(leapVal)
 		}
 
 		hour = i
 
-		if sod-float64(HOUR2SECOND)-float64(leapTot) < -TIME_EPSILON {
+		if sod-float64(Hour2Second)-float64(leapTot) < -TimeEpsilon {
 			break
 		}
 
-		sod -= float64(HOUR2SECOND) + float64(leapTot)
+		sod -= float64(Hour2Second) + float64(leapTot)
 	}
 
 	minute = 0
 
-	for i := uint8(0); i < HOUR2MINUTE; i++ {
+	for i := uint8(0); i < Hour2Minute; i++ {
 		leapTot = 0
 
-		if t.sys == TIME_SYS_UTC && hour == 23 && i == 59 {
+		if t.sys == TimeSysUTC && hour == 23 && i == 59 {
 			leapTot = int16(leapVal)
-		} else if t.sys == TIME_SYS_GLONASST && hour == 2 && i == 59 {
+		} else if t.sys == TimeSysGLONASST && hour == 2 && i == 59 {
 			leapTot = int16(leapVal)
 		}
 
 		minute = i
 
-		if sod-float64(MINUTE2SECOND)-float64(leapTot) < -TIME_EPSILON {
+		if sod-float64(Minute2Second)-float64(leapTot) < -TimeEpsilon {
 			break
 		}
 
-		sod -= float64(MINUTE2SECOND) + float64(leapTot)
+		sod -= float64(Minute2Second) + float64(leapTot)
 	}
 
 	second = sod
 
-	if math.Abs(second) < TIME_EPSILON {
+	if math.Abs(second) < TimeEpsilon {
 		second = 0.0
 	}
 
 	return
 }
 
-/***********************************************/
-
 func (t Time) Date() (year int32, month, day uint8) {
 	year, month, day, _, _, _ = t.DateTime()
 	return
 }
-
-/***********************************************/
 
 func (t Time) Time() (hour, minute uint8, second float64) {
 	_, _, _, hour, minute, second = t.DateTime()
 	return
 }
 
-/***********************************************/
-
 func (t Time) Year() (year int32) {
 	year, _, _, _, _, _ = t.DateTime()
 	return year
 }
-
-/***********************************************/
 
 func (t Time) Month() (month uint8) {
 	_, month, _, _, _, _ = t.DateTime()
 	return
 }
 
-/***********************************************/
-
 func (t Time) Day() (day uint8) {
 	_, _, day, _, _, _ = t.DateTime()
 	return
 }
-
-/***********************************************/
 
 func (t Time) Hour() (hour uint8) {
 	_, _, _, hour, _, _ = t.DateTime()
 	return
 }
 
-/***********************************************/
-
 func (t Time) Minute() (minute uint8) {
 	_, _, _, _, minute, _ = t.DateTime()
 	return
 }
-
-/***********************************************/
 
 func (t Time) Second() (second float64) {
 	_, _, _, _, _, second = t.DateTime()
 	return
 }
 
-/***********************************************/
-
 func (t Time) YearDoySod() (year int32, doy uint16, sod float64) {
-	mjd := t.ordInt + _ORD0_MJD
+	mjd := t.ordInt + ord0MJD
 	var leapVal int8 = 0
 	var leapTot int16 = 0
 	ordInt := t.ordInt
@@ -682,20 +611,20 @@ func (t Time) YearDoySod() (year int32, doy uint16, sod float64) {
 
 	for {
 		switch t.sys {
-		case TIME_SYS_UTC:
+		case TimeSysUTC:
 			leapVal, leapTot = getLeapSec(mjd)
-		case TIME_SYS_GLONASST:
+		case TimeSysGLONASST:
 			leapVal, leapTot = getLeapSec(mjd - 1)
 		}
 
-		maxSod = int32(DAY2SECOND) + int32(leapVal)
-		sod = ordDec*float64(DAY2SECOND) - float64(leapTot)
+		maxSod = int32(Day2Second) + int32(leapVal)
+		sod = ordDec*float64(Day2Second) - float64(leapTot)
 
-		if sod < -TIME_EPSILON {
+		if sod < -TimeEpsilon {
 			mjd--
 			ordInt--
 			ordDec += 1
-		} else if sod > float64(maxSod)-TIME_EPSILON {
+		} else if sod > float64(maxSod)-TimeEpsilon {
 			mjd++
 			ordInt++
 			ordDec -= 1
@@ -705,83 +634,70 @@ func (t Time) YearDoySod() (year int32, doy uint16, sod float64) {
 	}
 
 	year, _, _ = ord2ymd(ordInt)
-	doy = uint16(ordInt - ymd2ord(year, 1, 1) + 1)
+	ordInt0, _ := ymd2ord(year, 1, 1)
+	doy = uint16(ordInt - ordInt0 + 1)
 
-	if math.Abs(sod) < TIME_EPSILON {
+	if math.Abs(sod) < TimeEpsilon {
 		sod = 0.0
 	}
 
 	return
 }
 
-/***********************************************/
-
 func (t Time) DayOfYear() (doy uint16) {
 	_, doy, _ = t.YearDoySod()
 	return
 }
-
-/***********************************************/
 
 func (t Time) SecondOfDay() (sod float64) {
 	_, _, sod = t.YearDoySod()
 	return
 }
 
-/***********************************************/
-
 func (t Time) WeekSow() (week int32, sow float64) {
 	var dt Time
 
 	switch t.sys {
-	case TIME_SYS_GPST:
-		dt = t.Sub(TIME_GPST0)
-	case TIME_SYS_BDT:
-		dt = t.Sub(TIME_BDT0)
-	case TIME_SYS_GST:
-		dt = t.Sub(TIME_GST0)
+	case TimeSysGPST:
+		dt = t.Sub(TimeGPST0)
+	case TimeSysBDT:
+		dt = t.Sub(TimeBDT0)
+	case TimeSysGST:
+		dt = t.Sub(TimeGST0)
 	default:
 		dt = t
 	}
 
-	week = dt.ordInt / int32(WEEK2DAY)
-	sow = float64(dt.ordInt%int32(WEEK2DAY))*float64(DAY2SECOND) + dt.ordDec*float64(DAY2SECOND)
+	week = dt.ordInt / int32(Week2Day)
+	sow = float64(dt.ordInt%int32(Week2Day))*float64(Day2Second) + dt.ordDec*float64(Day2Second)
 
-	if sow < -TIME_EPSILON {
-		sow += float64(WEEK2SECOND)
+	if sow < -TimeEpsilon {
+		sow += float64(Week2Second)
 		week -= 1
 	}
 
-	if math.Abs(sow) < TIME_EPSILON {
+	if math.Abs(sow) < TimeEpsilon {
 		sow = 0.0
 	}
 
 	return
 }
 
-/***********************************************/
-
 func (t Time) Week() (week int32) {
 	week, _ = t.WeekSow()
 	return
 }
 
-/***********************************************/
-
 func (t Time) DayOfWeek() (dow uint8) {
 	_, sow := t.WeekSow()
-	dow = uint8(sow * float64(SECOND2DAY))
+	dow = uint8(sow * float64(Second2Day))
 	return
 }
-
-/***********************************************/
 
 func (t Time) SecondOfWeek() (sow float64) {
 	_, sow = t.WeekSow()
 	return
 }
-
-/***********************************************/
 
 func (t Time) MjdParts() (mjdInt int32, mjdDec float64) {
 	var leapVal int8 = 0
@@ -790,23 +706,23 @@ func (t Time) MjdParts() (mjdInt int32, mjdDec float64) {
 	var maxSod int32
 	var sod float64
 
-	mjdInt = t.ordInt + _ORD0_MJD
+	mjdInt = t.ordInt + ord0MJD
 
 	for {
 		switch t.sys {
-		case TIME_SYS_UTC:
+		case TimeSysUTC:
 			leapVal, leapTot = getLeapSec(mjdInt)
-		case TIME_SYS_GLONASST:
+		case TimeSysGLONASST:
 			leapVal, leapTot = getLeapSec(mjdInt - 1)
 		}
 
-		sod = ordDec*float64(DAY2SECOND) - float64(leapTot)
-		maxSod = int32(DAY2SECOND) + int32(leapVal)
+		sod = ordDec*float64(Day2Second) - float64(leapTot)
+		maxSod = int32(Day2Second) + int32(leapVal)
 
-		if sod < -TIME_EPSILON {
+		if sod < -TimeEpsilon {
 			mjdInt--
 			ordDec += 1
-		} else if sod > float64(maxSod)-TIME_EPSILON {
+		} else if sod > float64(maxSod)-TimeEpsilon {
 			mjdInt++
 			ordDec -= 1
 		} else {
@@ -814,7 +730,7 @@ func (t Time) MjdParts() (mjdInt int32, mjdDec float64) {
 		}
 	}
 
-	if math.Abs(sod) < TIME_EPSILON {
+	if math.Abs(sod) < TimeEpsilon {
 		sod = 0.0
 	}
 
@@ -822,21 +738,15 @@ func (t Time) MjdParts() (mjdInt int32, mjdDec float64) {
 	return
 }
 
-/***********************************************/
-
 func (t Time) MjdInt() (mjdInt int32) {
 	mjdInt, _ = t.MjdParts()
 	return
 }
 
-/***********************************************/
-
 func (t Time) MjdDec() (mjdDec float64) {
 	_, mjdDec = t.MjdParts()
 	return
 }
-
-/***********************************************/
 
 func (t Time) Mjd() (mjd float64) {
 	mjdInt, mjdDec := t.MjdParts()
@@ -844,40 +754,16 @@ func (t Time) Mjd() (mjd float64) {
 	return
 }
 
-/***********************************************/
-
-func (t Time) Format(format string) string {
-	precision := 0
-	re := regexp.MustCompile(`\{[\+\- 0]*\d*\.(\d+)[osS]\}`)
-
-	for _, matched := range re.FindAllStringSubmatch(format, -1) {
-		precTmp, _ := strconv.Atoi(matched[1])
-
-		if precTmp > precision {
-			precision = precTmp
-		}
-	}
-
-	var (
-		year                     int32
-		doy                      uint16
-		month, day, hour, minute uint8
-		sod, second              float64
-	)
-
-	year, doy, sod = t.YearDoySod()
-	sod = math.Round(sod*math.Pow10(precision)) / math.Pow10(precision)
-	t = YearDoySod2Time(t.sys, year, doy, sod)
-	year, month, day, hour, minute, second = t.DateTime()
-
+func (t Time) Format(format string) (string, error) {
 	var (
 		flag                   string
-		typer                  byte
 		width                  int
+		precision              int
+		typer                  byte
 		fmtStr, resStr, result string
 	)
 
-	re = regexp.MustCompile(`\{([\+\- 0]*)(\d*)\.?(\d*)([YymdHhMSDTOoWws])\}`)
+	re := regexp.MustCompile(`\{([\+\- 0]*)(\d*)\.?(\d*)([YymdHhMSDTOoWws])\}`)
 	result = format
 
 	for _, matched := range re.FindAllStringSubmatch(format, -1) {
@@ -920,7 +806,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, year%100)
+			resStr = fmt.Sprintf(fmtStr, t.Year()%100)
 		case 'y': // 4-digit year
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "04d"
@@ -928,7 +814,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, year)
+			resStr = fmt.Sprintf(fmtStr, t.Year())
 		case 'm': // month
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "02d"
@@ -936,7 +822,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, month)
+			resStr = fmt.Sprintf(fmtStr, t.Month())
 		case 'd': // day
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "02d"
@@ -944,7 +830,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, day)
+			resStr = fmt.Sprintf(fmtStr, t.Day())
 		case 'H': // hour
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "02d"
@@ -952,8 +838,9 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, hour)
+			resStr = fmt.Sprintf(fmtStr, t.Hour())
 		case 'h': // hour represented with letters, e.g. 'a' or 'A' for 0 hour, 'b' or 'B' or 1 hour
+			hour := t.Hour()
 			hourByte := 'a' + hour
 			fmtStr = strings.ReplaceAll(fmtStr, "+", "")
 			fmtStr = strings.ReplaceAll(fmtStr, "-", "")
@@ -970,7 +857,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, minute)
+			resStr = fmt.Sprintf(fmtStr, t.Minute())
 		case 'S': // second
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "02.0f"
@@ -978,10 +865,12 @@ func (t Time) Format(format string) string {
 				fmtStr += "f"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, second)
+			resStr = fmt.Sprintf(fmtStr, t.Second())
 		case 'D':
+			year, month, day := t.Date()
 			resStr = fmt.Sprintf("%04d-%02d-%02d", year, month, day)
 		case 'T':
+			hour, minute, second := t.Time()
 			resStr = fmt.Sprintf("%02d:%02d:%02.0f", hour, minute, second)
 		case 'O': // day of year
 			if flag == "" && width < 0 && precision < 0 { // default format
@@ -990,7 +879,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "d"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, doy)
+			resStr = fmt.Sprintf(fmtStr, t.DayOfYear())
 		case 'o': // second of day
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "05.0f"
@@ -998,7 +887,7 @@ func (t Time) Format(format string) string {
 				fmtStr += "f"
 			}
 
-			resStr = fmt.Sprintf(fmtStr, sod)
+			resStr = fmt.Sprintf(fmtStr, t.SecondOfDay())
 		case 'W': // week
 			if flag == "" && width < 0 && precision < 0 { // default format
 				fmtStr += "04d"
@@ -1024,13 +913,11 @@ func (t Time) Format(format string) string {
 
 			resStr = fmt.Sprintf(fmtStr, t.SecondOfWeek())
 		default:
-			panic(fmt.Sprintf("unknown formater '%s'", flag))
+			return "", fmt.Errorf("unknown formater '%s'", flag)
 		}
 
 		result = strings.ReplaceAll(result, matched[0], resStr)
 	}
 
-	return result
+	return result, nil
 }
-
-/***********************************************/

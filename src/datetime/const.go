@@ -1,41 +1,35 @@
 package datetime
 
-/***** CONSTANT ********************************/
-
 const (
-	DAY2HOUR      uint8   = 24
-	HOUR2DAY      float64 = 1.0 / float64(DAY2HOUR)
-	HOUR2MINUTE   uint8   = 60
-	MINUTE2HOUR   float64 = 1.0 / float64(HOUR2MINUTE)
-	MINUTE2SECOND uint8   = 60
-	SECOND2MINUTE float64 = 1.0 / float64(MINUTE2SECOND)
-	DAY2MINUTE    uint16  = uint16(DAY2HOUR) * uint16(HOUR2MINUTE)
-	MINUTE2DAY    float64 = 1.0 / float64(DAY2MINUTE)
-	DAY2SECOND    uint32  = uint32(DAY2HOUR) * uint32(HOUR2MINUTE) * uint32(MINUTE2SECOND)
-	SECOND2DAY    float64 = 1.0 / float64(DAY2SECOND)
-	HOUR2SECOND   uint16  = uint16(HOUR2MINUTE) * uint16(MINUTE2SECOND)
-	SECOND2HOUR   float64 = 1.0 / float64(HOUR2SECOND)
-	WEEK2DAY      uint8   = 7
-	DAY2WEEK      float64 = 1.0 / float64(WEEK2DAY)
-	WEEK2SECOND   uint32  = uint32(WEEK2DAY) * uint32(DAY2SECOND)
-	SECOND2WEEK   float64 = 1.0 / float64(WEEK2SECOND)
+	Day2Hour      uint8   = 24
+	Hour2Day      float64 = 1.0 / float64(Day2Hour)
+	Hour2Minute   uint8   = 60
+	Minute2Hour   float64 = 1.0 / float64(Hour2Minute)
+	Minute2Second uint8   = 60
+	Second2Minute float64 = 1.0 / float64(Minute2Second)
+	Day2Minute    uint16  = uint16(Day2Hour) * uint16(Hour2Minute)
+	Minute2Day    float64 = 1.0 / float64(Day2Minute)
+	Day2Second    uint32  = uint32(Day2Hour) * uint32(Hour2Minute) * uint32(Minute2Second)
+	Second2Day    float64 = 1.0 / float64(Day2Second)
+	Hour2Second   uint16  = uint16(Hour2Minute) * uint16(Minute2Second)
+	Second2Hour   float64 = 1.0 / float64(Hour2Second)
+	Week2Day      uint8   = 7
+	Day2Week      float64 = 1.0 / float64(Week2Day)
+	Week2Second   uint32  = uint32(Week2Day) * uint32(Day2Second)
+	Second2Week   float64 = 1.0 / float64(Week2Second)
 )
 
-/***********************************************/
-
 const (
-	TIME_EPSILON   float64 = 1e-9
-	MJD_J2000      float64 = 51544.5
-	JD_MJD0        float64 = 2400000.5
-	DELTA_TAI_TT   float64 = -32.184
-	DELTA_TAI_GPST float64 = 19.0
-	DELTA_TAI_BDT  float64 = 33.0
-	DELTA_TAI_GST  float64 = 32.0
-	DELTA_TAI_UTC  float64 = 10.0
-	DELTA_GLOT_UTC float64 = 3 * float64(HOUR2SECOND)
+	TimeEpsilon  float64 = 1e-9
+	MJDJ2000     float64 = 51544.5
+	JDMJD0       float64 = 2400000.5
+	DeltaTAITT   float64 = -32.184
+	DeltaTAIGPST float64 = 19.0
+	DeltaTAIBDT  float64 = 33.0
+	DeltaTAIGST  float64 = 19.0
+	DeltaTAIUTC  float64 = 10.0
+	DeltaGLOTUTC float64 = 3 * float64(Hour2Second)
 )
-
-/***********************************************/
 
 type LeapSecond struct {
 	Value int8
@@ -44,7 +38,7 @@ type LeapSecond struct {
 }
 
 // leap seconds table of UTC (value, total value, mjd).
-var UTC_LEAP_SEC []LeapSecond = []LeapSecond{
+var UTCLeapSec = []LeapSecond{
 	{1, 27, 57754}, // 2017-01-01
 	{1, 26, 57204}, // 2015-07-01
 	{1, 25, 56109}, // 2012-07-01
@@ -74,26 +68,20 @@ var UTC_LEAP_SEC []LeapSecond = []LeapSecond{
 	{1, 1, 41499},  // 1972-07-01
 }
 
-/***********************************************/
-
 var (
-	_DAYS_IN_MONTH     [12]uint8  = [12]uint8{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
-	_DAYS_BEFORE_MONTH [12]uint16 = [12]uint16{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
+	daysInMonth     = [12]uint8{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+	daysBeforeMonth = [12]uint16{0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334}
 )
 
 const (
-	_ORD0_MJD   int32 = 0 // mjd of ordinal 0
-	_ORD0_YEAR  int32 = 1858
-	_ORD0_MONTH uint8 = 11
-	_ORD0_DAY   uint8 = 17
+	ord0MJD   int32 = 0 // mjd of ordinal 0
+	ord0Year  int32 = 1858
+	ord0Month uint8 = 11
+	ord0Day   uint8 = 17
 )
-
-/***********************************************/
 
 var (
-	TIME_GPST0 = DateTime2Time(TIME_SYS_GPST, 1980, 1, 6, 0, 0, 0)
-	TIME_BDT0  = DateTime2Time(TIME_SYS_BDT, 2006, 1, 1, 0, 0, 0)
-	TIME_GST0  = DateTime2Time(TIME_SYS_GST, 1999, 8, 21, 23, 59, 47.0)
+	TimeGPST0 = NewTime(TimeSysGPST, 44244-ord0MJD, 0)
+	TimeBDT0  = NewTime(TimeSysBDT, 53736-ord0MJD, 0)
+	TimeGST0  = NewTime(TimeSysGST, 51412-ord0MJD, 0)
 )
-
-/***********************************************/

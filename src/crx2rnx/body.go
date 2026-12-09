@@ -1,308 +1,274 @@
 package crx2rnx
 
 import (
-	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
-	"strings"
 )
 
-const (
-	_MAX_DIFF_ORDER = 5
-	_MAX_LINE_LEN   = 1024
-	_MAX_SAT_NUM    = 100
-)
+// Check whether `line` is an initialized epoch line in the CRINEX file.
+func (d *decoder) isInitEpoch(line []byte) bool {
+	if len(line) <= d.yearMonIdx+25 || line[0] != d.crxEpochSym || !isDigit(line[d.yearMonIdx+25]) {
+		return false
+	}
 
-type _TypePRN [3]byte
+	for _, j := range [...]int{0, 3, 6, 9, 12, 23, 24} {
+		if line[d.yearMonIdx+j] != ' ' {
+			return false
+		}
+	}
 
-// structure for fields of clock offset
-type _ClockFormat struct {
-	upper [_MAX_DIFF_ORDER + 1]int64 // upper X digits for each difference order
-	lower [_MAX_DIFF_ORDER + 1]int64 // lower 8 digits
+	return true
 }
 
-// structure for fields of observation records
-type _DataFormat struct {
-	upper    [_MAX_DIFF_ORDER + 1]int64 // upper X digits for each difference order
-	lower    [_MAX_DIFF_ORDER + 1]int64 // lower 5 digits
-	order    int
-	arcOrder int
-}
+// Skip lines until an initialized epoch is found, and write a comment about it.
+func (d *decoder) skip() error {
+	for d.next() {
+		if d.isInitEpoch(d.line) {
+			d.reread = true
+			break
+		}
+	}
 
-type _SatInfo struct {
-	TypeNum int // number of observation types
-	OldIdx  int // The index in the old satellite list (-1 if is a new satellite)
-}
+	if err := d.scanner.Err(); err != nil {
+		return err
+	}
 
-func body(scanner *bufio.Scanner, writer *bufio.Writer, crxVer, rnxVer int,
-	TypeNumGNSS map[byte]int, nl *int64) (err error) {
-	var (
-		crxEpochSym, rnxEpochSym                                  byte
-		yearMonIdx, eventFlagIdx, satNumIdx, satListIdx, clkShift int
-	)
+	text := "  *** Some epochs are skipped by CRX2RNX ***"
 
-	if rnxVer == 2 { // RINEX 2
-		crxEpochSym = '&' // Symbols indicating beginning of an epoch in CRINEX file
-		rnxEpochSym = ' ' // Symbols indicating beginning of an epoch in RINEX file
-		yearMonIdx = 3    // index of the space between "year" and "month" in the epoch line
-		eventFlagIdx = 28 // index of the event flag in the epoch line
-		satNumIdx = 29    // index of the satellite number in the epoch line
-		satListIdx = 32   // index of the satellite list in the epoch line
-		clkShift = 1
+	if d.rnxVer == 2 {
+		fmt.Fprintf(d.writer, "%29d%3d\n%-60sCOMMENT\n", 4, 1, text)
 	} else {
-		crxEpochSym = '>'
-		rnxEpochSym = '>'
-		yearMonIdx = 6
-		eventFlagIdx = 31
-		satNumIdx = 32
-		satListIdx = 41
-		clkShift = 4
-	}
-
-	var (
-		line                  string
-		lineSb                []byte
-		lineSbAll             = make([]byte, 0, _MAX_LINE_LEN)
-		mustInit              = true
-		satNum                int
-		satList               = make([]_TypePRN, 0, _MAX_SAT_NUM)
-		satList0              = make([]_TypePRN, 0, _MAX_SAT_NUM)
-		satInfoList           = make([]_SatInfo, 0, _MAX_SAT_NUM)
-		clkArcOrder, clkOrder int
-		clkSb, picoSecSb      []byte
-		picoSecSbAll          = make([]byte, 0, _MAX_LINE_LEN)
-		clk0, clk             _ClockFormat
-		data0                 = make([][]_DataFormat, 0, _MAX_SAT_NUM) // [i][j]_DataFormat, i for satellite, j for observation type
-		data                  = make([][]_DataFormat, 0, _MAX_SAT_NUM) // [i][j]_DataFormat, i for satellite, j for observation type
-		dataFlag0             = make([][]byte, 0, _MAX_SAT_NUM)        // [i][j]byte, i for satellite, j for observation type
-		dataFlag              = make([][]byte, 0, _MAX_SAT_NUM)        // [i][j]byte, i for satellite, j for observation type
-		tmpFlag               = make([][]byte, 0, _MAX_SAT_NUM)        // [i][j]byte, i for satellite, j for observation type
-	)
-
-outer:
-	for scanner.Scan() {
-		*nl++
-		lineSb = bytes.TrimRight(scanner.Bytes(), " \t")
-		line = string(lineSb)
-
-		// skip escape lines of CRINEX 3
-		if crxVer == 3 && len(line) > 0 && line[0] == '&' {
-			continue outer
-		}
-
-		// skip abnormal lines, e.g., the next epoch after an event flag is not initialized
-		if mustInit && len(line) > 0 && line[0] != crxEpochSym {
-			comment(writer, rnxVer, "  *** Abnormal line, skipped by CRX2RNX ***")
-			continue outer
-		}
-
-		// event flag or initialization of the differential operation for epoch and satellite list
-		if len(line) > 0 && line[0] == crxEpochSym {
-			lineSb[0] = rnxEpochSym
-
-			// event occurs
-			if len(line) > eventFlagIdx && (line[eventFlagIdx] != '0' && line[eventFlagIdx] != '1') {
-				writer.Write(lineSb)
-				writer.WriteByte('\n')
-
-				if len(line) > satNumIdx {
-					var count, iTmp int
-					fmt.Sscanf(line[satNumIdx:], "%d", &count)
-
-					for i := 0; i < count && scanner.Scan(); i++ {
-						*nl++
-						lineSb = bytes.TrimRight(scanner.Bytes(), " \t")
-						line = string(lineSb)
-						writer.Write(lineSb)
-						writer.WriteByte('\n')
-
-						if len(line) > 78 && line[60:] == "# / TYPES OF OBSERV" && line[5] != ' ' { // for RINEX2
-							fmt.Sscanf(line, "%d", iTmp)
-
-							if iTmp <= 0 {
-								return fmt.Errorf(`after reading line %d, "%s", error occured. invalid value`, *nl, line)
-							}
-
-							TypeNumGNSS[0] = iTmp
-						} else if len(line) > 78 && line[60:79] == "SYS / # / OBS TYPES" && line[0] != ' ' { // for RINEX3
-							fmt.Sscanf(line[3:], "%d", &iTmp)
-
-							if iTmp <= 0 {
-								return fmt.Errorf(`after reading line %d, "%s", error occured. invalid value`, *nl, line)
-							}
-
-							TypeNumGNSS[line[0]] = iTmp
-						}
-					}
-				}
-
-				mustInit = true
-				continue outer
-			}
-
-			// initialization
-			lineSbAll = lineSbAll[0:0] // initialize epoch
-			satList0 = satList0[0:0]   // initialize satellite list
-			mustInit = false
-		}
-
-		// repair the line of epoch and satellite list
-		repair(lineSb, &lineSbAll)
-
-		if len(lineSbAll) <= satNumIdx || lineSbAll[0] != rnxEpochSym ||
-			lineSbAll[yearMonIdx+23] != ' ' || lineSbAll[yearMonIdx+24] != ' ' ||
-			lineSbAll[yearMonIdx+25] < '0' || lineSbAll[yearMonIdx+25] > '9' {
-			return fmt.Errorf(`after reading line %d, "%s", error occured. invalid epoch line`, *nl, line)
-		}
-
-		// get number of satellites, and set the satellite map between prn and number of types
-		if _, err = fmt.Sscanf(string(lineSbAll[satNumIdx:]), "%d", &satNum); err != nil || satNum < 0 {
-			return fmt.Errorf(`after reading line %d, "%s", error occured. invalid number of satellites`, *nl, line)
-		}
-
-		if len(lineSbAll) <= satListIdx {
-			return fmt.Errorf(`after reading line %d, "%s", invalid satellite list`, *nl, line)
-		}
-
-		if setSatInfo(rnxVer, TypeNumGNSS, lineSbAll[satListIdx:], satNum, satList0, &satList, &satInfoList) != nil {
-			return fmt.Errorf(`after reading line %d, "%s", %s`, *nl, line, err)
-		}
-
-		// read the clock line and recover the clock offset value
-		if !scanner.Scan() {
-			comment(writer, rnxVer, " *** Abnormal clock line, skipped by CRX2RNX ***")
-			continue outer
-		}
-
-		*nl++
-		lineSb = bytes.TrimRight(scanner.Bytes(), " \t")
-		line = string(lineSb)
-
-		if readClock(lineSb, &clkArcOrder, &clkOrder, &clk, &clkSb, &picoSecSb) != nil {
-			return fmt.Errorf(`after reading line %d, "%s", %s`, *nl, line, err)
-		}
-
-		if len(clkSb) > 0 {
-			repairClock(clkArcOrder, &clkOrder, &clk0, &clk) // recover the clock offset value
-		}
-
-		if len(picoSecSb) > 0 {
-			repair(picoSecSb, &picoSecSbAll)
-		}
-
-		// read the differenced observation data and recover them
-		if len(tmpFlag) < satNum {
-			if cap(tmpFlag) >= satNum {
-				tmpFlag = tmpFlag[:satNum]
-			} else {
-				tmpFlag = make([][]byte, satNum)
-			}
-		}
-
-		if len(data) < satNum {
-			if cap(data) >= satNum {
-				data = data[:satNum]
-			} else {
-				data = make([][]_DataFormat, satNum)
-			}
-		}
-
-		if len(dataFlag) < satNum {
-			if cap(dataFlag) >= satNum {
-				dataFlag = dataFlag[:satNum]
-			} else {
-				dataFlag = make([][]byte, satNum)
-			}
-		}
-
-		for i := 0; i < satNum; i++ {
-			if !scanner.Scan() {
-				return fmt.Errorf(`after reading line %d, "%s", invalid data line`, *nl, line)
-			}
-
-			*nl++
-			lineSb = bytes.TrimRight(scanner.Bytes(), " \t")
-			line = string(lineSb)
-			tmpFlag[i] = tmpFlag[i][0:0]
-
-			if err = readData(line, satInfoList[i], &tmpFlag[i], data0, &data[i]); err != nil {
-				if err.Error() == "readData_skip" {
-					continue outer
-				} else {
-					return fmt.Errorf(`after reading line %d, "%s", %s`, *nl, line, err)
-				}
-			}
-
-			// recover the observation data
-			dataFlag[i] = dataFlag[i][0:0]
-			repairData(rnxVer, satInfoList[i], tmpFlag[i], dataFlag0, &dataFlag[i], data0, &data[i])
-		}
-
-		// print epoch and clock offset
-		if rnxVer == 2 {
-			if clkOrder >= 0 {
-				fmt.Fprintf(writer, "%-68.68s", lineSbAll)
-
-				if err = printClock(writer, clk.upper[clkOrder], clk.lower[clkOrder], clkShift); err != nil {
-					return fmt.Errorf(`after reading line %d, "%s", failed to print clock offset. %s`, *nl, line, err)
-				}
-			} else {
-				fmt.Fprintf(writer, "%.68s\n", lineSbAll)
-			}
-
-			for i, idx := satNum-12, 68; i > 0; i, idx = i-12, idx+36 {
-				tmpStr := fmt.Sprintf("%32s%.36s", " ", lineSbAll[idx:])
-				fmt.Fprintln(writer, strings.TrimRight(tmpStr, " "))
-			}
-		} else {
-			if clkOrder >= 0 {
-				fmt.Fprintf(writer, "%.41s", lineSbAll)
-
-				if err = printClock(writer, clk.upper[clkOrder], clk.lower[clkOrder], clkShift); err != nil {
-					return fmt.Errorf(`after reading line %d, "%s", failed to print clock offset, %s`, *nl, line, err)
-				}
-			} else {
-				tmpStr := fmt.Sprintf("%.41s", lineSbAll)
-				fmt.Fprintln(writer, strings.TrimRight(tmpStr, " "))
-			}
-		}
-
-		// print observation data
-		for i := 0; i < satNum; i++ {
-			if err = printData(writer, crxVer, rnxVer, satList[i], satInfoList[i].TypeNum, dataFlag[i], data[i]); err != nil {
-				return fmt.Errorf(`after reading line %d, "%s", failed to print observation data. %s`, *nl, line, err)
-			}
-		}
-
-		// store the values
-		clk0 = clk
-
-		if len(satList0) < satNum {
-			if cap(satList0) >= satNum {
-				satList0 = satList0[:satNum]
-			} else {
-				satList0 = make([]_TypePRN, satNum)
-			}
-		}
-
-		if len(data0) < satNum {
-			data0 = make([][]_DataFormat, satNum)
-		}
-
-		if len(dataFlag0) < satNum {
-			dataFlag0 = make([][]byte, satNum)
-		}
-
-		for i := 0; i < satNum; i++ {
-			satList0[i] = satList[i]
-			data0[i] = append(data0[i][0:0], data[i]...)
-			dataFlag0[i] = append(dataFlag0[i][0:0], dataFlag[i]...)
-		}
-	}
-
-	if err = scanner.Err(); err != nil {
-		return fmt.Errorf(`after reading line %d, "%s", error occured. %s`, *nl, line, err)
+		fmt.Fprintf(d.writer, ">%31d%3d\n%-60sCOMMENT\n", 4, 1, text)
 	}
 
 	return nil
+}
+
+// Write the epoch line with an event flag > 1, and the special records following it.
+func (d *decoder) event() error {
+	d.writeLine(d.line)
+
+	if len(d.line) > d.satNumIdx {
+		n, ok := parseField(d.line, d.satNumIdx, 3)
+
+		if !ok {
+			return errors.New("invalid number of special records")
+		}
+
+		for i := int64(0); i < n; i++ {
+			if err := d.mustNext(); err != nil {
+				return err
+			}
+
+			if err := d.parseObsTypes(d.line); err != nil {
+				return err
+			}
+
+			d.writeLine(d.line)
+		}
+	}
+
+	d.mustInit = true
+	return nil
+}
+
+// Write the recovered records of one epoch.
+func (d *decoder) writeOneEpoch() (err error) {
+	out, e := d.out[:0], d.epochLine
+
+	if d.rnxVer == 2 {
+		if d.clkOrder >= 0 {
+			out = appendLeft(out, e, 68)
+
+			if out, err = appendClock(out, d.clk.upper[d.clkOrder], d.clk.lower[d.clkOrder], d.clkShift); err != nil {
+				return err
+			}
+		} else {
+			out = append(out, e[:min(len(e), 68)]...)
+		}
+
+		out = append(out, '\n')
+
+		// continuation lines of the satellite list
+		for i, n := 68, len(d.sats)-12; n > 0; i, n = i+36, n-12 {
+			out = append(out, "                                "...)
+			out = append(out, e[i:min(len(e), i+36)]...)
+			out = append(out, '\n')
+		}
+	} else {
+		hasPicoSec := d.crxVerFull >= 31 && len(d.picoSec) > 0
+
+		if d.clkOrder >= 0 || hasPicoSec {
+			out = appendLeft(out, e, 41)
+
+			if d.clkOrder < 0 {
+				out = append(out, "               "...)
+			} else if out, err = appendClock(out, d.clk.upper[d.clkOrder], d.clk.lower[d.clkOrder], d.clkShift); err != nil {
+				return err
+			}
+
+			if hasPicoSec {
+				out = append(out, ' ')
+				out = appendRight(out, d.picoSec, 5)
+			}
+		} else {
+			out = bytes.TrimRight(append(out, e[:min(len(e), 41)]...), " ")
+		}
+
+		out = append(out, '\n')
+	}
+
+	for i := range d.sats {
+		if out, err = d.appendSat(out, i); err != nil {
+			return err
+		}
+	}
+
+	d.out = out
+	_, err = d.writer.Write(out)
+
+	return err
+}
+
+// Recover records of one epoch, including the epoch line, satellite list, clock offset, and observation data.
+func (d *decoder) decodeOneEpoch() error {
+	if len(d.line) > 0 && d.line[0] == d.crxEpochSym {
+		d.line[0] = d.rnxEpochSym
+
+		if len(d.line) > d.eventFlagIdx && d.line[d.eventFlagIdx] != '0' && d.line[d.eventFlagIdx] != '1' {
+			return d.event()
+		}
+
+		d.mustInit = false
+		d.epochLine = d.epochLine[:0] // initialize the epoch
+		d.sats0 = d.sats0[:0]         // initialize all the satellite arcs
+	} else if d.mustInit {
+		return errors.New("uninitialized epoch after an event")
+	}
+
+	d.epochLine = bytes.TrimRight(repair(d.epochLine, d.line), " ")
+	satNum, ok := d.checkEpoch()
+
+	if !ok {
+		return d.skip()
+	}
+
+	if err := d.setSatInfo(satNum); err != nil {
+		return err
+	}
+
+	// clock line
+	if err := d.mustNext(); err != nil {
+		return err
+	}
+
+	if err := d.readClock(); err != nil {
+		return err
+	}
+
+	// data lines
+	d.data = resizeSlice(d.data, satNum)
+	d.flags = resizeSlice(d.flags, satNum)
+
+	for i, info := range d.infos {
+		if err := d.mustNext(); err != nil {
+			return err
+		}
+
+		d.data[i] = resizeSlice(d.data[i], info.obsTypeNum)
+		dflags, err := readData(d.line, info, d.data0, d.data[i])
+
+		if err != nil {
+			return err
+		}
+
+		d.repairFlags(i, dflags)
+		repairData(info, d.data0, d.data[i])
+	}
+
+	if err := d.writeOneEpoch(); err != nil {
+		return err
+	}
+
+	// the current epoch becomes the previous one
+	d.sats0, d.sats = d.sats, d.sats0
+	d.data0, d.data = d.data, d.data0
+	d.flags0, d.flags = d.flags, d.flags0
+	d.clk0 = d.clk
+
+	return nil
+}
+
+// Read the CRINEX body, and write the RINEX body.
+func (d *decoder) body() error {
+	if d.rnxVer == 2 {
+		d.crxEpochSym, d.rnxEpochSym = '&', ' '
+		d.yearMonIdx, d.eventFlagIdx, d.satNumIdx, d.satListIdx = 3, 28, 29, 32
+		d.clkShift = 1
+	} else {
+		d.crxEpochSym, d.rnxEpochSym = '>', '>'
+		d.yearMonIdx, d.eventFlagIdx, d.satNumIdx, d.satListIdx = 6, 31, 32, 41
+		d.clkShift = 4
+	}
+
+	for d.next() {
+		// skip escape lines of CRINEX 3
+		if d.crxVer == 3 && len(d.line) > 0 && d.line[0] == '&' {
+			continue
+		}
+
+		if err := d.decodeOneEpoch(); err != nil {
+			return err
+		}
+	}
+
+	return d.scanner.Err()
+}
+
+// Apply the differential text `diff` to the text `old`, and return the updated text.
+// A space in `diff` keeps the character in `old`, and `&` turns it into a space.
+func repair(old, diff []byte) []byte {
+	if len(old) < len(diff) {
+		old = append(old, diff[len(old):]...)
+	}
+
+	for i, c := range diff {
+		if c == '&' {
+			old[i] = ' '
+		} else if c != ' ' {
+			old[i] = c
+		}
+	}
+
+	return old
+}
+
+// Append `s` left-justified in a field of width `n`, like `%-*.*s`.
+func appendLeft(out, s []byte, n int) []byte {
+	out = append(out, s[:min(len(s), n)]...)
+
+	for i := len(s); i < n; i++ {
+		out = append(out, ' ')
+	}
+
+	return out
+}
+
+// Append `s` right-justified in a field of width `n`, like `%*.*s`.
+func appendRight(out, s []byte, n int) []byte {
+	for i := len(s); i < n; i++ {
+		out = append(out, ' ')
+	}
+
+	return append(out, s[:min(len(s), n)]...)
+}
+
+// Return s with length n, reusing its underlying array and elements if possible.
+func resizeSlice[T any](s []T, n int) []T {
+	if cap(s) < n {
+		return append(s[:cap(s)], make([]T, n-cap(s))...)
+	}
+
+	return s[:n]
 }

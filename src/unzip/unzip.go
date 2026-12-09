@@ -13,32 +13,32 @@ import (
 	"os"
 )
 
-func UnzipGZ(srcFile, desFile string) error {
-	srcFilePt, err := os.Open(srcFile)
+func UnzipGZ(src, dst string) error {
+	srcFile, err := os.Open(src)
 
 	if err != nil {
 		return err
 	}
 
-	defer srcFilePt.Close()
+	defer srcFile.Close()
 
-	srcReader, err := gzip.NewReader(srcFilePt)
-
-	if err != nil {
-		return err
-	}
-
-	defer srcReader.Close()
-
-	desFilePt, err := os.Create(desFile)
+	reader, err := gzip.NewReader(srcFile)
 
 	if err != nil {
 		return err
 	}
 
-	defer desFilePt.Close()
+	defer reader.Close()
 
-	_, err = io.Copy(desFilePt, srcReader)
+	dstFile, err := os.Create(dst)
+
+	if err != nil {
+		return err
+	}
+
+	defer dstFile.Close()
+
+	_, err = io.Copy(dstFile, reader)
 
 	if err != nil && err != io.EOF {
 		return err
@@ -47,30 +47,30 @@ func UnzipGZ(srcFile, desFile string) error {
 	return nil
 }
 
-func UnzipZ(srcFile, desFile string) error {
-	srcFilePt, err := os.Open(srcFile)
+func UnzipZ(src, dst string) error {
+	srcFile, err := os.Open(src)
 
 	if err != nil {
 		return err
 	}
 
-	defer srcFilePt.Close()
+	defer srcFile.Close()
 
-	srcReader, err := lzw.NewReader(srcFilePt)
-
-	if err != nil {
-		return err
-	}
-
-	desFilePt, err := os.Create(desFile)
+	reader, err := lzw.NewReader(srcFile)
 
 	if err != nil {
 		return err
 	}
 
-	defer desFilePt.Close()
+	dstFile, err := os.Create(dst)
 
-	_, err = io.Copy(desFilePt, srcReader)
+	if err != nil {
+		return err
+	}
+
+	defer dstFile.Close()
+
+	_, err = io.Copy(dstFile, reader)
 
 	if err != nil && err != io.EOF {
 		return err

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -13,14 +14,13 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
 var (
 	mutexTLS  sync.Mutex
 	configTLS tls.Config
-	ifInitTLS atomic.Bool
+	ifInitTLS bool
 )
 
 type ftpsConn struct {
@@ -30,92 +30,82 @@ type ftpsConn struct {
 	ctrlConn net.Conn
 	reader   *textproto.Reader
 	writer   *textproto.Writer
-	features map[string]string
 }
 
-func getTLSConfig() (err error) {
+func getTLSConfig() error {
 	mutexTLS.Lock()
 	defer mutexTLS.Unlock()
 
-	if ok := ifInitTLS.Load(); ok {
+	if ifInitTLS {
 		return nil
 	}
 
-	configTLS.InsecureSkipVerify = true
-	configTLS.ClientAuth = tls.VerifyClientCertIfGiven
-	configTLS.CipherSuites = []uint16{
-		tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-		tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-		tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-		tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-		tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-		tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-		tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-		tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-	}
-
-	configTLS.RootCAs, err = x509.SystemCertPool()
+	pool, err := x509.SystemCertPool()
 
 	if err != nil {
-		return fmt.Errorf("failed to get root CAs, %s", err.Error())
+		return fmt.Errorf("failed to get root CAs. %w", err)
 	}
 
-	configTLS.ClientCAs = configTLS.RootCAs
-
+	configTLS = tls.Config{
+		RootCAs:            pool,
+		MinVersion:         tls.VersionTLS12,
+		ClientSessionCache: tls.NewLRUClientSessionCache(0),
+	}
+	ifInitTLS = true
 	return nil
 }
 
-func NewFTPSConn(addr string, timeout time.Duration) (*ftpsConn, error) {
-	c := new(ftpsConn)
-	var err error
+func tlsConfigFor(serverName string) (*tls.Config, error) {
+	if serverName == "" {
+		return nil, errors.New("failed to get TLS server name")
+	}
 
-	c.rawConn, err = net.DialTimeout("tcp", addr, timeout)
+	if err := getTLSConfig(); err != nil {
+		return nil, err
+	}
 
-	if err != nil {
+	cfg := configTLS.Clone()
+	cfg.ServerName = serverName
+	return cfg, nil
+}
+
+func NewFTPSConn(addr string, timeout time.Duration) (c *ftpsConn, err error) {
+	c = new(ftpsConn)
+
+	if c.rawConn, err = net.DialTimeout("tcp", addr, timeout); err != nil {
 		return nil, err
 	}
 
 	c.timeout = timeout
 	c.setCtrlConn(c.rawConn)
-	c.features = make(map[string]string)
 	c.ctrlConn.SetReadDeadline(time.Now().Add(c.timeout))
-	_, _, err = c.reader.ReadResponse(FTPCodeServiceReady)
 
-	if err != nil {
+	if _, _, err = c.reader.ReadResponse(FTPCodeServiceReady); err != nil {
 		c.Close()
-		err = fmt.Errorf("failed to get welcome message, %s", err)
-		return nil, err
+		return nil, fmt.Errorf("failed to get welcome message. %w", err)
 	}
 
-	_, _, err = c.SendCommand(FTPCodeAuthOk, "AUTH TLS")
-
-	if err != nil {
+	if _, _, err = c.SendCommand(FTPCodeAuthOk, "AUTH TLS"); err != nil {
 		c.Close()
-		err = fmt.Errorf("failed to send AUTH command, %s", err)
-		return nil, err
+		return nil, fmt.Errorf("failed to send AUTH command. %w", err)
 	}
 
-	if ok := ifInitTLS.Load(); !ok {
-		err = getTLSConfig()
+	server, _, err := net.SplitHostPort(addr)
 
-		if err != nil {
-			c.Close()
-			err = fmt.Errorf("failed to get TLS config, %s", err)
-			return nil, err
-		}
+	if err != nil || server == "" {
+		c.Close()
+		return nil, errors.New("failed to get TLS server name")
 	}
 
-	c.tlsConn = tls.Client(c.rawConn, &configTLS)
+	if err = getTLSConfig(); err != nil {
+		c.Close()
+		return nil, fmt.Errorf("failed to get TLS config. %w", err)
+	}
+
+	cfg := configTLS.Clone()
+	cfg.ServerName = server
+	c.tlsConn = tls.Client(c.rawConn, cfg)
 	c.setCtrlConn(c.tlsConn)
-
-	err = c.fetchFeatures()
-
-	if err != nil {
-		c.Close()
-		err = fmt.Errorf("failed to fetch features, %s", err)
-		return nil, err
-	}
-
 	return c, nil
 }
 
@@ -125,43 +115,15 @@ func (c *ftpsConn) setCtrlConn(conn net.Conn) {
 	c.writer = textproto.NewWriter(bufio.NewWriter(c.ctrlConn))
 }
 
-func (conn *ftpsConn) fetchFeatures() error {
-	code, msg, err := conn.SendCommand(FTPCodePositive, "FEAT")
-
-	if err != nil {
-		return err
-	}
-
-	if code != FTPCodeSystemStatus {
-		return nil
-	}
-
-	for _, line := range strings.Split(msg, "\n") {
-		if len(line) > 0 && line[0] == ' ' {
-			parts := strings.SplitN(strings.Trim(line, " \r\n"), " ", 2)
-
-			if len(parts) == 1 {
-				conn.features[strings.ToUpper(parts[0])] = ""
-			} else if len(parts) == 2 {
-				conn.features[strings.ToUpper(parts[0])] = parts[1]
-			}
-		}
-	}
-
-	return nil
+func (c *ftpsConn) readReply(expectCode int) (int, string, error) {
+	c.ctrlConn.SetReadDeadline(time.Now().Add(c.timeout))
+	return c.reader.ReadResponse(expectCode)
 }
 
-func (conn *ftpsConn) IsResumable() bool {
-	val, ok := conn.features["REST"]
-
-	return ok && val == "STREAM"
-}
-
-func (c *ftpsConn) SendCommand(expectCode int, format string, args ...interface{}) (int, string, error) {
+func (c *ftpsConn) SendCommand(expectCode int, format string, args ...any) (int, string, error) {
 	c.ctrlConn.SetWriteDeadline(time.Now().Add(c.timeout))
-	err := c.writer.PrintfLine(format, args...)
 
-	if err != nil {
+	if err := c.writer.PrintfLine(format, args...); err != nil {
 		return 0, "", err
 	}
 
@@ -179,40 +141,22 @@ func (c *ftpsConn) Close() error {
 	return c.ctrlConn.Close()
 }
 
-func FTPSDownload(f *NetworkTask) TaskError {
-	var offset int64
-	var flag int
-	var err error
+func FTPSDownload(f *Task, username, password string) error {
+	offset := int64(0)
+	flag := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 
 	if f.Continue {
-		flag = os.O_WRONLY | os.O_CREATE | os.O_APPEND
-		info, err := os.Stat(f.Path)
-
-		if err != nil {
-			offset = 0
-		} else {
-			if info.Size() != f.Size { // some error occurs, redownload
-				offset = 0
-				f.Size = 0
-				flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
-			} else {
-				offset = f.Size
-			}
+		if info, err := os.Stat(f.Path); err == nil {
+			offset = info.Size()
+			flag = os.O_WRONLY | os.O_CREATE | os.O_APPEND
 		}
-	} else {
-		flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
-		offset = 0
 	}
 
-	username := f.Source.UserName
-	password := f.Source.Password
-
-	rawURL := f.Source.Url
+	rawURL := f.URL
 	pURL, err := url.Parse(rawURL)
 
 	if err != nil {
-		err = fmt.Errorf("falied to parse URL, %s", err)
-		return taskError{err: err, flag: false}
+		return fmt.Errorf("falied to parse URL. %w", err)
 	}
 
 	addr := pURL.Host
@@ -222,129 +166,118 @@ func FTPSDownload(f *NetworkTask) TaskError {
 		addr += ":21"
 	}
 
-	conn, err := NewFTPSConn(addr, time.Minute)
+	conn, err := NewFTPSConn(addr, time.Second*30)
 
 	if err != nil {
-		err = fmt.Errorf("failed to connect to the server, %s", err)
-		return taskError{err: err, flag: true}
+		return fmt.Errorf("failed to connect to the server. %w", err)
 	}
 
 	defer conn.Close()
 
-	_, _, err = conn.SendCommand(FTPCodeNeedPassword, "USER %s", username)
-
-	if err != nil {
-		err = fmt.Errorf("failed to send USER command, %s", err)
-		return taskError{err: err, flag: false}
+	if _, _, err = conn.SendCommand(FTPCodeNeedPassword, "USER %s", username); err != nil {
+		return fmt.Errorf("failed to send USER command. %w", err)
 	}
 
-	_, _, err = conn.SendCommand(FTPCodeLoggedIn, "PASS %s", password)
-
-	if err != nil {
-		err = fmt.Errorf("failed to send PASS command, %s", err)
-		return taskError{err: err, flag: false}
+	if _, _, err = conn.SendCommand(FTPCodeLoggedIn, "PASS %s", password); err != nil {
+		return fmt.Errorf("failed to send PASS command. %w", err)
 	}
 
-	_, _, err = conn.SendCommand(FTPCodePositive, "PBSZ 0")
-
-	if err != nil {
-		err = fmt.Errorf("failed to send PBSZ command, %s", err)
-		return taskError{err: err, flag: false}
+	if _, _, err = conn.SendCommand(FTPCodePositive, "PBSZ 0"); err != nil {
+		return fmt.Errorf("failed to send PBSZ command. %w", err)
 	}
 
-	_, _, err = conn.SendCommand(FTPCodePositive, "PROT P")
-
-	if err != nil {
-		err = fmt.Errorf("failed to send PORT command, %s", err)
-		return taskError{err: err, flag: false}
+	if _, _, err = conn.SendCommand(FTPCodePositive, "PROT P"); err != nil {
+		return fmt.Errorf("failed to send PORT command. %w", err)
 	}
 
-	_, _, err = conn.SendCommand(FTPCodeCommandOk, "TYPE I")
-
-	if err != nil {
-		err = fmt.Errorf("failed to send TYPE command, %s", err)
-		return taskError{err: err, flag: false}
+	if _, _, err = conn.SendCommand(FTPCodeCommandOk, "TYPE I"); err != nil {
+		return fmt.Errorf("failed to send TYPE command. %w", err)
 	}
 
 	_, msg, err := conn.SendCommand(FTPCodePassiveMode, "PASV")
 
 	if err != nil {
-		err = fmt.Errorf("failed to send PASV command, %s", err)
-		return taskError{err: err, flag: false}
+		return fmt.Errorf("failed to send PASV command. %w", err)
 	}
 
 	startIdx := strings.Index(msg, "(")
 	endIdx := strings.LastIndex(msg, ")")
 
 	if startIdx == -1 || endIdx == -1 || startIdx > endIdx {
-		err = fmt.Errorf("failed to get the address of data connection")
-		return taskError{err: err, flag: false}
+		return errors.New("failed to get the address of data connection")
 	}
 
 	addrParts := strings.Split(msg[startIdx+1:endIdx], ",")
 
 	if len(addrParts) != 6 {
-		err = fmt.Errorf("failed to get the address of data connection, invalid host")
-		return taskError{err: err, flag: false}
+		return errors.New("failed to get the address of data connection, invalid host")
 	}
 
 	host := strings.Join(addrParts[0:4], ".")
-
 	port := 0
 
 	for i, part := range addrParts[4:6] {
 		iport, err := strconv.Atoi(part)
 
 		if err != nil {
-			err = fmt.Errorf("failed to get the address of data connection, invalid port")
-			return taskError{err: err, flag: false}
+			return errors.New("failed to get the address of data connection, invalid port")
 		}
 
 		port |= iport << (byte(1-i) * 8)
 	}
 
-	if conn.IsResumable() {
-		conn.SendCommand(FTPCodeFileActionPending, "REST %d", offset)
+	if offset > 0 {
+		// if REST is not supported, reset offset and flag to start over
+		if _, _, err = conn.SendCommand(FTPCodeFileActionPending, "REST %d", offset); err != nil {
+			offset = 0
+			flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+		}
 	}
 
 	DataAddr := fmt.Sprintf("[%s]:%d", host, port)
 	dconn, err := net.DialTimeout("tcp", DataAddr, conn.timeout)
 
 	if err != nil {
-		err = fmt.Errorf("failed to active data connection")
-		return taskError{err: err, flag: false}
+		return errors.New("failed to active data connection")
 	}
 
-	dconn = tls.Client(dconn, &configTLS)
-	defer dconn.Close()
-
-	_, _, err = conn.SendCommand(FTPCodeFileStatusOk, "RETR %s", path)
+	cfg, err := tlsConfigFor(pURL.Hostname())
 
 	if err != nil {
-		err = fmt.Errorf("failed to send RETR command, %s", err)
-		return taskError{err: err, flag: false}
+		dconn.Close()
+		return fmt.Errorf("failed to get TLS config. %w", err)
+	}
+
+	dconn = tls.Client(dconn, cfg)
+	defer dconn.Close()
+
+	if _, _, err = conn.SendCommand(FTPCodeFileStatusOk, "RETR %s", path); err != nil {
+		return fmt.Errorf("failed to send RETR command. %w", err)
 	}
 
 	fp, err := os.OpenFile(f.Path, flag, 0664)
 
 	if err != nil {
-		return taskError{err: err, flag: false}
+		return fmt.Errorf("failed to open file. %w", err)
 	}
 
 	defer fp.Close()
 
-	var n int64
 	timer := time.AfterFunc(time.Minute, func() { dconn.Close() })
+	defer timer.Stop()
 
 	for {
 		timer.Reset(30 * time.Second)
-		n, err = io.CopyN(fp, dconn, 1024)
-		f.Size += n
+		_, err = io.CopyN(fp, dconn, 1024*30)
 
 		if err == io.EOF {
+			if _, _, err = conn.readReply(FTPCodeTransferComplete); err != nil {
+				return fmt.Errorf("failed to complete the transfer. %w", err)
+			}
+
 			return nil
 		} else if err != nil {
-			return taskError{err: err, flag: true}
+			return fmt.Errorf("failed to copy data. %w", err)
 		}
 	}
 }

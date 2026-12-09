@@ -1,52 +1,45 @@
 /*
 A package used to recover a RINEX file from a Compact RINEX (CRINEX) file.
-It is compatable with CRX2RNX 4.2.0.
+It is compatible with CRX2RNX 4.2.0, and deals with CRINEX 1.0, 3.0 and 3.1.
 
 Reference:
  1. Hatanaka, Y. (2008), A Compression Format and Tools for GNSS Observation Data,
-    Bulletin of the Geospatioal Information Authority of Japan, 55, 21-30.
+    Bulletin of the Geospatial Information Authority of Japan, 55, 21-30.
     (available at https://www.gsi.go.jp/ENGLISH/Bulletin55.html)
 */
 package crx2rnx
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
-/***** FUNCTION ********************************/
+// The default name of the RINEX file recovered from the CRINEX file, i.e.,
+// [.??d] -> [.??o], [.??D] -> [.??O], [.crx] -> [.rnx] and [.CRX] -> [.RNX].
+func RNXName(src string) (string, error) {
+	ext := filepath.Ext(src)
+	base := src[:len(src)-len(ext)]
 
-func CRX2RNX(inFile string, outFile *string) error {
-	// 1. check the input (crx) file and the output (rnx) file
-	if len(inFile) == 0 {
-		return errors.New("the input file name is empty")
+	switch {
+	case ext == ".CRX":
+		return base + ".RNX", nil
+	case strings.EqualFold(ext, ".crx"):
+		return base + ".rnx", nil
+	case len(ext) == 4 && ext[3] == 'd':
+		return base + ext[:3] + "o", nil
+	case len(ext) == 4 && ext[3] == 'D':
+		return base + ext[:3] + "O", nil
 	}
 
-	// if the output file is empty, then the default name will be used
-	if len(*outFile) == 0 {
-		idx := strings.LastIndexByte(inFile, '.')
+	return "", fmt.Errorf("invalid extension of `%s`, which should be [.??d], [.??D], [.crx] or [.CRX]", src)
+}
 
-		if idx < 0 || len(inFile)-1-idx != 3 ||
-			inFile[idx+3] != 'd' && inFile[idx+3] != 'D' && inFile[idx+1:] != "CRX" && inFile[idx+1:] != "crx" {
-			return errors.New("invalid extension of the input file name, which should be [.??d], [.??D], [.crx] or [.CRX]")
-		} else {
-			if inFile[idx+3] == 'd' {
-				*outFile = inFile[:idx+3] + "o"
-			} else if inFile[idx+3] == 'D' {
-				*outFile = inFile[:idx+3] + "O"
-			} else if inFile[idx+1:] == "crx" {
-				*outFile = inFile[:idx+1] + "rnx"
-			} else if inFile[idx+1:] == "CRX" {
-				*outFile = inFile[:idx+1] + "RNX"
-			}
-		}
-	}
-
-	// 2. open the input file and the output file
-	fi, err := os.Open(inFile)
+// Recover the RINEX file from the CRINEX file. `dst` is removed if an error occurs.
+func CRX2RNX(src, dst string) (err error) {
+	fi, err := os.Open(src)
 
 	if err != nil {
 		return err
@@ -54,7 +47,7 @@ func CRX2RNX(inFile string, outFile *string) error {
 
 	defer fi.Close()
 
-	fo, err := os.Create(*outFile)
+	fo, err := os.Create(dst)
 
 	if err != nil {
 		return err
@@ -62,31 +55,20 @@ func CRX2RNX(inFile string, outFile *string) error {
 
 	defer fo.Close()
 
-	scanner := bufio.NewScanner(fi)
-	writer := bufio.NewWriter(fo)
-	defer writer.Flush()
-
-	// 3. read and write the header
-	var (
-		nl             int64
-		crxVer, rnxVer int
-		TypeNumGNSS    map[byte]int = make(map[byte]int)
-	)
-
-	err = header(scanner, writer, &crxVer, &rnxVer, TypeNumGNSS, &nl)
-
-	if err != nil {
-		return fmt.Errorf("failed to generate the header. %s", err)
+	d := &decoder{
+		scanner: bufio.NewScanner(fi),
+		writer:  bufio.NewWriterSize(fo, 64*1024),
 	}
 
-	// 4. read and write the body
-	err = body(scanner, writer, crxVer, rnxVer, TypeNumGNSS, &nl)
+	defer d.writer.Flush()
 
-	if err != nil {
-		return fmt.Errorf("failed to generate the body, %s", err)
+	if err := d.header(); err != nil {
+		return fmt.Errorf("failed to recover the header at line %d `%s`. %w", d.nl, d.line, err)
+	}
+
+	if err := d.body(); err != nil {
+		return fmt.Errorf("failed to recover the body at line %d `%s`. %w", d.nl, d.line, err)
 	}
 
 	return nil
 }
-
-/***********************************************/

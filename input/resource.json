@@ -1,527 +1,360 @@
 {
-    "rnx_IGS_daily": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_30S_MO.crx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_30S_MO.crx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_15S_MO.crx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_15S_MO.crx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_30S_MO.crx.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_30S_MO.crx.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_15S_MO.crx.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_15S_MO.crx.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "rnx_igs_daily": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_30S_MO.crx.gz",
+      "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_15S_MO.crx.gz",
+      "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_30S_MO.crx.gz",
+      "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_15S_MO.crx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_30S_MO.crx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_R_{04y}{03O}0000_01D_15S_MO.crx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_30S_MO.crx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/{03O}/{02Y}d/{+9.9R}_S_{04y}{03O}0000_01D_15S_MO.crx.gz"
+    ]
+  },
 
-    "rnx_IGS_hourly": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.crx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.crx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.crx.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.crx.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 3600
-    },
+  "rnx_igs_hourly": {
+    "time system": "GPST",
+    "interval": 3600,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.crx.gz",
+      "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz",
+      "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.crx.gz",
+      "https://cddis.nasa.gov/archive/gnss/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.crx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_R_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.crx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/hourly/{04y}/{03O}/{02H}/{+9.9R}_S_{04y}{03O}{02H}00_01H_30S_MO.rnx.gz"
+    ]
+  },
 
-    "brdc3_MGEX": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/brdc/BRDC00IGS_R_{04y}{03O}0000_01D_MN.rnx.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/brdc/BRDC00IGS_R_{04y}{03O}0000_01D_MN.rnx.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "brdc3_mgex": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/brdc/BRDC00IGS_R_{04y}{03O}0000_01D_MN.rnx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/brdc/BRDC00IGS_R_{04y}{03O}0000_01D_MN.rnx.gz"
+    ]
+  },
 
-    "brdc_tarc_bds": {
-        "sources": [
-            {
-                "url": "https://www.bdsupport.cn//data/upload/brdc/{04y}/tarc{03O}0.{02Y}b",
-                "username": "******",
-                "password": "******"
-            }
-        ],
-        "time system": "BDT",
-        "interval": 86400
-    },
+  "brdc4_dlr": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/data/daily/{04y}/brdc/BRD400DLR_S_{04y}{03O}0000_01D_MN.rnx.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/data/daily/{04y}/brdc/BRD400DLR_S_{04y}{03O}0000_01D_MN.rnx.gz"
+    ]
+  },
 
-    "sp3_CODE_OPS_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            },
-            {
-                "url": "http://ftp.aiub.unibe.ch/CODE/{04y}/COD0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "brdc_tarc_bds": {
+    "time system": "BDT",
+    "interval": 86400,
+    "URLs": ["https://www.csno-tarc.cn/data/upload/brdc/{04y}/tarc{03O}0.{02Y}b"]
+  },
 
-    "clk_CODE_OPS_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
-    
-    "sp3_CODE_OPS_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
-    
-    "clk_CODE_OPS_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "sp3_code_ops_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "http://ftp.aiub.unibe.ch/CODE/{04y}/COD0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "sp3_CODE_OPS_ultra": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 21600
-    },
+  "clk_code_ops_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "sp3_CODE_MGEX_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "osb_code_ops_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz"
+    ]
+  },
 
-    "clk_CODE_MGEX_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "sp3_code_ops_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "sp3_GFZ_OPS_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "clk_code_ops_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "clk_GFZ_OPS_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
-    
-    "sp3_GFZ_OPS_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "osb_code_ops_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSRAP_{04y}{03O}0000_01D_01D_OSB.BIA.gz"
+    ]
+  },
 
-    "clk_GFZ_OPS_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "sp3_code_ops_ultra": {
+    "time system": "GPST",
+    "interval": 21600,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "sp3_GFZ_OPS_ultra": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 21600
-    },
+  "sp3_code_mgex_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "sp3_GFZ_MGEX_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "clk_code_mgex_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "clk_GFZ_MGEX_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "osb_code_mgex_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/COD0MGXFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz"
+    ]
+  },
 
-    "sp3_WHU_MGEX_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "sp3_gfz_ops_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "clk_WHU_MGEX_final": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "clk_gfz_ops_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "sp3_WHU_MGEX_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "sp3_gfz_ops_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "clk_WHU_MGEX_rapid": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "clk_gfz_ops_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "sp3_WHU_MGEX_ultra": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_ORB.SP3.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_ORB.SP3.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 3600
-    },
+  "sp3_gfz_ops_ultra": {
+    "time system": "GPST",
+    "interval": 21600,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0OPSULT_{04y}{03O}{02H}00_02D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "clk_WHU_MGEX_ultra": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_CLK.CLK.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_CLK.CLK.gz"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 3600
-    },
+  "sp3_gfz_mgex_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "snx_IGS_weekly": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_07D_07D_SOL.SNX.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_07D_07D_SOL.SNX.gz"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/igs{02Y}P{04W}.snx.Z",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/igs{02Y}P{04W}.snx.Z"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 604800
-    },
+  "clk_gfz_mgex_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "snx_IGS_daily": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_01D_01D_SOL.SNX.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_01D_01D_SOL.SNX.gz"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/igs{02Y}P{04W}{w}.snx.Z",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/igs{02Y}P{04W}{w}.snx.Z"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    },
+  "osb_gfz_mgex_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/GFZ0MGXRAP_{04y}{03O}0000_01D_01D_OSB.BIA.gz"
+    ]
+  },
 
-    "atx_IGS": {
-        "sources": [
-            {
-                "url": "https://files.igs.org/pub/station/general/igs20.atx"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 604800
-    },
+  "sp3_whu_mgex_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
 
-    "GIM_CODE" : {
-        "sources": [
-            {
-                "url": "http://ftp.aiub.unibe.ch/CODE/{04y}/COD0OPSFIN_{04y}{03O}0000_01D_01H_GIM.INX.gz"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/ionex/{04y}/{03O}/COD0OPSFIN_{04y}{03O}0000_01D_01H_GIM.INX.gz",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/ionex/{04y}/{03O}/COD0OPSFIN_{04y}{03O}0000_01D_01H_GIM.INX.gz"
-            },
-            {
-                "url": "http://ftp.aiub.unibe.ch/CODE/{04y}/CODG{03O}0.{02Y}I.Z"
-            },
-            {
-                "url": "ftp://igs.gnsswhu.cn/pub/gps/products/ionex/{04y}/{03O}/codg{03O}0.{02Y}i.Z"
-            },
-            {
-                "url": "https://cddis.nasa.gov/archive/gnss/products/ionex/{04y}/{03O}/codg{03O}0.{02Y}i.Z",
-                "username": "******",
-                "password": "******"
-            }
-        ],
-        "time system": "GPST",
-        "interval": 86400
-    }, 
+  "clk_whu_mgex_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
 
-    "npt_crd_v2_ILRS_monthly": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/slr/data/npt_crd_v2/{R}/{04y}/{R}_{04y}{02m}.np2",
-                "username": "******",
-                "password": "******"
-            },
-            {
-                "url": "ftp://edc.dgfi.tum.de/pub/slr/data/npt_crd_v2/{R}/{04y}/{R}_{04y}{02m}.np2"
-            }
-        ],
-        "time system": "UTC",
-        "interval": 2678400
-    },
+  "osb_whu_mgex_final": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXFIN_{04y}{03O}0000_01D_01D_OSB.BIA.gz"
+    ]
+  },
 
-    "snx_une_ILRS": {
-        "sources": [
-            {
-                "url": "https://cddis.nasa.gov/archive/slr/slrecc/ecc_une.snx",
-                "username": "******",
-                "password": "******"
-            }
-        ],
-        "time system": "UTC",
-        "interval": 604800
-    }
+  "sp3_whu_mgex_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_05M_ORB.SP3.gz"
+    ]
+  },
+
+  "clk_whu_mgex_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_30S_CLK.CLK.gz"
+    ]
+  },
+
+  "osb_whu_mgex_rapid": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_01D_OSB.BIA.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/WUM0MGXRAP_{04y}{03O}0000_01D_01D_OSB.BIA.gz"
+    ]
+  },
+
+  "sp3_whu_mgex_ultra": {
+    "time system": "GPST",
+    "interval": 3600,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_ORB.SP3.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_ORB.SP3.gz"
+    ]
+  },
+
+  "clk_whu_mgex_ultra": {
+    "time system": "GPST",
+    "interval": 3600,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_CLK.CLK.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/mgex/{04W}/WUM0MGXULT_{04y}{03O}{02H}00_01D_05M_CLK.CLK.gz"
+    ]
+  },
+
+  "crd_snx_igs_weekly": {
+    "time system": "GPST",
+    "interval": 604800,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_07D_07D_CRD.SNX.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_07D_07D_CRD.SNX.gz"
+    ]
+  },
+
+  "crd_snx_igs_daily": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/gnss/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_01D_01D_CRD.SNX.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/{04W}/IGS0OPSSNX_{04y}{03O}0000_01D_01D_CRD.SNX.gz"
+    ]
+  },
+
+  "atx_igs": {
+    "time system": "GPST",
+    "interval": 604800,
+    "URLs": ["https://files.igs.org/pub/station/general/igs20.atx"]
+  },
+
+  "atx2_sat_igs": {
+    "time system": "GPST",
+    "interval": 604800,
+    "URLs": ["https://files.igs.org/pub/station/general/igs20_sat.atx2.gz"]
+  },
+
+  "atx2_rcv_igs": {
+    "time system": "GPST",
+    "interval": 604800,
+    "URLs": ["https://files.igs.org/pub/station/general/igs20_rcv.atx2.gz"]
+  },
+
+  "metadata_snx_igs": {
+    "time system": "GPST",
+    "interval": 604800,
+    "URLs": ["https://files.igs.org/pub/station/general/igs_satellite_metadata.snx"]
+  },
+
+  "gim_code": {
+    "time system": "GPST",
+    "interval": 86400,
+    "URLs": [
+      "http://ftp.aiub.unibe.ch/CODE/{04y}/COD0OPSFIN_{04y}{03O}0000_01D_01H_GIM.INX.gz",
+      "https://cddis.nasa.gov/archive/gnss/products/ionex/{04y}/{03O}/COD0OPSFIN_{04y}{03O}0000_01D_01H_GIM.INX.gz",
+      "ftp://igs.gnsswhu.cn/pub/gps/products/ionex/{04y}/{03O}/COD0OPSFIN_{04y}{03O}0000_01D_01H_GIM.INX.gz"
+    ]
+  },
+
+  "np2_ilrs_monthly": {
+    "time system": "UTC",
+    "interval": 2678400,
+    "URLs": [
+      "https://cddis.nasa.gov/archive/slr/data/npt_crd_v2/{R}/{04y}/{R}_{04y}{02m}.np2",
+      "ftp://edc.dgfi.tum.de/pub/slr/data/npt_crd_v2/{R}/{04y}/{R}_{04y}{02m}.np2"
+    ]
+  },
+
+  "une_snx_ilrs": {
+    "time system": "UTC",
+    "interval": 604800,
+    "URLs": ["https://cddis.nasa.gov/archive/slr/slrecc/ecc_une.snx"]
+  }
 }

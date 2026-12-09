@@ -9,74 +9,70 @@ import (
 	"time"
 )
 
-func HTTPDownload(f *NetworkTask) TaskError {
-	var idx int64
-	var flag int
-	var err error
+func HTTPDownload(f *Task) error {
+	offset := int64(0)
+	flag := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 
 	if f.Continue {
-		flag = os.O_WRONLY | os.O_CREATE | os.O_APPEND
-		info, err := os.Stat(f.Path)
-
-		if err != nil {
-			idx = 0
-		} else {
-			if info.Size() != f.Size { // some error occurs, redownload
-				idx = 0
-				f.Size = 0
-				flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
-			} else {
-				idx = f.Size
-			}
+		if info, err := os.Stat(f.Path); err == nil {
+			offset = info.Size()
+			flag = os.O_WRONLY | os.O_CREATE | os.O_APPEND
 		}
-	} else {
-		flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
-		idx = 0
 	}
 
-	client := http.Client{}
 	ctx, cancel := context.WithCancel(context.TODO())
-	timer := time.AfterFunc(time.Minute, func() { cancel() })
+	defer cancel()
+	timer := time.AfterFunc(time.Second*30, func() { cancel() })
+	defer timer.Stop()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
 
-	request, _ := http.NewRequest(http.MethodGet, f.Source.Url, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create request. %w", err)
+	}
+
 	request.Header.Add("User-Agent", HTTPUserAgent)
-	request.Header.Add("Range", fmt.Sprintf("bytes=%d-", idx))
+	request.Header.Add("Range", fmt.Sprintf("bytes=%d-", offset))
 	request = request.WithContext(ctx)
-
+	client := http.Client{}
 	response, err := client.Do(request)
 
 	if err != nil {
-		return taskError{err: err, flag: true}
-	} else if response.StatusCode == http.StatusRequestedRangeNotSatisfiable {
-		request.Body.Close()
-		return nil
-	} else if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent {
-		response.Body.Close()
-		err = fmt.Errorf("invalid response status code %d", response.StatusCode)
-		return taskError{err: err, flag: true}
+		return fmt.Errorf("failed to send request. %w", err)
 	}
 
 	defer response.Body.Close()
 
+	if response.StatusCode == http.StatusRequestedRangeNotSatisfiable {
+		total, ok := contentRangeTotal(response.Header.Get("Content-Range"))
+
+		if ok && offset == total {
+			return nil
+		}
+
+		return fmt.Errorf("unexpected response status `%d`", response.StatusCode)
+	} else if response.StatusCode == http.StatusOK {
+		// The server ignored Range and sent the whole file.
+		flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	} else if response.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("unexpected response status `%d`", response.StatusCode)
+	}
+
 	fp, err := os.OpenFile(f.Path, flag, 0664)
 
 	if err != nil {
-		return taskError{err: err, flag: false}
+		return fmt.Errorf("failed to open file. %w", err)
 	}
 
 	defer fp.Close()
 
-	var n int64
-
 	for {
 		timer.Reset(30 * time.Second)
-		n, err = io.CopyN(fp, response.Body, 1024)
-		f.Size += n
+		_, err = io.CopyN(fp, response.Body, 1024*30)
 
 		if err == io.EOF {
 			return nil
 		} else if err != nil {
-			return taskError{err: err, flag: true}
+			return fmt.Errorf("failed to copy data. %w", err)
 		}
 	}
 }

@@ -1,4 +1,4 @@
-package igs
+package main
 
 import (
 	"context"
@@ -28,9 +28,7 @@ type SiteInfo struct {
 	RcvSerial string     `json:"serial_number"`
 	RcvFirm   string     `json:"firmware"`
 	FreqStd   string     `json:"frequency_standard"`
-	LastData  string     `json:"last_data_time"`
-	JoinDate  string     `json:"join_date"`
-	LastPub   string     `json:"last_publish"`
+	LastTime  string     `json:"last_data_time"`
 }
 
 type SiteInfoArray struct {
@@ -51,21 +49,13 @@ func GetSiteInfoJson(f string) error {
 
 	client := http.Client{}
 	ctx, cancel := context.WithCancel(context.TODO())
+	defer cancel()
 	timer := time.AfterFunc(time.Minute, func() { cancel() })
+	defer timer.Stop()
 	request, _ := http.NewRequest(http.MethodGet, urlSiteListIGS, nil)
 	request.Header.Add("User-Agent", httpUserAgent)
 	request = request.WithContext(ctx)
-
-	var response *http.Response
-
-	for i := 0; i < 5; i++ {
-		timer.Reset(time.Minute)
-		response, err = client.Do(request)
-
-		if err == nil && response.StatusCode == http.StatusOK {
-			break
-		}
-	}
+	response, err := client.Do(request)
 
 	if err != nil {
 		return err
@@ -73,18 +63,22 @@ func GetSiteInfoJson(f string) error {
 
 	defer response.Body.Close()
 
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("unexpected status code `%d`", response.StatusCode)
+	}
+
 	dcr := json.NewDecoder(response.Body)
 
 	for dcr.More() {
 		err = dcr.Decode(&jSArray)
 
 		if err != nil {
-			return fmt.Errorf("fialed to parse the response body, %s", err)
+			return fmt.Errorf("fialed to parse the response body. %w", err)
 		}
 	}
 
 	ecr := json.NewEncoder(fp)
-	ecr.SetIndent("", "    ")
+	ecr.SetIndent("", "  ")
 	ecr.Encode(&jSArray)
 
 	return nil

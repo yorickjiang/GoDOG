@@ -1,21 +1,18 @@
 package datetime
 
 import (
+	"errors"
 	"fmt"
 )
-
-/***** FUNCTION ********************************/
 
 func isLeapYear(year int32) bool {
 	return year%4 == 0 && (year%100 != 0 || year%400 == 0)
 }
 
-/***********************************************/
-
 // Convert year/month/day to ordinal.
-func ymd2ord(year int32, month, day uint8) int32 {
+func ymd2ord(year int32, month, day uint8) (int32, error) {
 	if month < 1 || month > 12 {
-		panic("month must be in 1..12")
+		return 0, errors.New("month must be in 1..12")
 	}
 
 	var maxDim uint8
@@ -23,11 +20,11 @@ func ymd2ord(year int32, month, day uint8) int32 {
 	if isLeapYear(year) && month == 2 {
 		maxDim = 29
 	} else {
-		maxDim = _DAYS_IN_MONTH[month-1]
+		maxDim = daysInMonth[month-1]
 	}
 
 	if day < 1 || day > maxDim {
-		panic(fmt.Sprintf("day must be in 1..%d", maxDim))
+		return 0, fmt.Errorf("day must be in 1..%d", maxDim)
 	}
 
 	var refYear int32 = year/400*400 + 1 // The year just after the nearest year divisible by 400 before 'year'
@@ -39,46 +36,45 @@ func ymd2ord(year int32, month, day uint8) int32 {
 	// number of days before January 1st of year
 	var dby int32 = (year-refYear)*365 + (year-refYear)/4 - (year-refYear)/100 + (year-refYear)/400
 	// number of days in year preceding first day of month
-	var dbm uint16 = uint16(_DAYS_BEFORE_MONTH[month-1])
+	var dbm uint16 = uint16(daysBeforeMonth[month-1])
 
 	if isLeapYear(year) && month > 2 {
 		dbm++
 	}
 
 	var ord int32 = int32(dby) + int32(dbm) + int32(day)
-	var refYear0 int32 = _ORD0_YEAR/400*400 + 1 // The year just after the nearest year divisible by 400 before 'year'
+	var refYear0 int32 = ord0Year/400*400 + 1 // The year just after the nearest year divisible by 400 before 'year'
 
-	if _ORD0_YEAR < 0 || _ORD0_YEAR%400 == 0 {
+	if ord0Year < 0 || ord0Year%400 == 0 {
 		refYear0 -= 400
 	}
 
-	dby = (_ORD0_YEAR-refYear0)*365 + (_ORD0_YEAR-refYear0)/4 - (_ORD0_YEAR-refYear0)/100 + (_ORD0_YEAR-refYear0)/400
-	dbm = uint16(_DAYS_BEFORE_MONTH[_ORD0_MONTH-1])
+	dby = (ord0Year-refYear0)*365 + (ord0Year-refYear0)/4 - (ord0Year-refYear0)/100 + (ord0Year-refYear0)/400
+	dbm = uint16(daysBeforeMonth[ord0Month-1])
 
-	if isLeapYear(_ORD0_YEAR) && _ORD0_MONTH > 2 {
+	if isLeapYear(ord0Year) && ord0Month > 2 {
 		dbm++
 	}
 
-	return ord + (refYear-refYear0)/400*(400*365+97) - int32(dby) - int32(dbm) - int32(_ORD0_DAY)
+	ord += (refYear-refYear0)/400*(400*365+97) - int32(dby) - int32(dbm) - int32(ord0Day)
+	return ord, nil
 }
-
-/***********************************************/
 
 // Convert ordinal to year/month/day.
 func ord2ymd(ord int32) (year int32, month, day uint8) {
 	var di4y int32 = 4*365 + 1
 	var di100y int32 = 25*di4y - 1
 	var di400y int32 = 4*di100y + 1
-	var refYear int32 = _ORD0_YEAR/400*400 + 1 // The year just after the nearest year divisible by 400 before 'year'
+	var refYear int32 = ord0Year/400*400 + 1 // The year just after the nearest year divisible by 400 before 'year'
 
-	if _ORD0_YEAR < 0 || _ORD0_YEAR%400 == 0 {
+	if ord0Year < 0 || ord0Year%400 == 0 {
 		refYear -= 400
 	}
 
-	ord += (_ORD0_YEAR-refYear)*365 + (_ORD0_YEAR-refYear)/4 - (_ORD0_YEAR-refYear)/100 + (_ORD0_YEAR-refYear)/400
-	ord += int32(_DAYS_BEFORE_MONTH[_ORD0_MONTH-1]) + int32(_ORD0_DAY)
+	ord += (ord0Year-refYear)*365 + (ord0Year-refYear)/4 - (ord0Year-refYear)/100 + (ord0Year-refYear)/400
+	ord += int32(daysBeforeMonth[ord0Month-1]) + int32(ord0Day)
 
-	if isLeapYear(_ORD0_YEAR) && _ORD0_MONTH > 2 {
+	if isLeapYear(ord0Year) && ord0Month > 2 {
 		ord++
 	}
 
@@ -108,7 +104,7 @@ func ord2ymd(ord int32) (year int32, month, day uint8) {
 		day = 31
 	} else {
 		month = uint8((ord + 50) >> 5)
-		var dbm uint16 = uint16(_DAYS_BEFORE_MONTH[month-1])
+		var dbm uint16 = uint16(daysBeforeMonth[month-1])
 
 		if isLeapYear(year) && month > 2 {
 			dbm++
@@ -116,7 +112,7 @@ func ord2ymd(ord int32) (year int32, month, day uint8) {
 
 		if int32(dbm) > ord {
 			month -= 1
-			dbm -= uint16(_DAYS_IN_MONTH[month-1])
+			dbm -= uint16(daysInMonth[month-1])
 
 			if isLeapYear(year) && month == 2 {
 				dbm--
@@ -129,13 +125,11 @@ func ord2ymd(ord int32) (year int32, month, day uint8) {
 	return
 }
 
-/***********************************************/
-
 func getLeapSec(mjd int32) (value int8, total int16) {
 	value = 0
 	total = 0
 
-	for _, item := range UTC_LEAP_SEC {
+	for _, item := range UTCLeapSec {
 		if mjd+1 == item.Mjd {
 			value = item.Value
 		}
@@ -148,5 +142,3 @@ func getLeapSec(mjd int32) (value int8, total int16) {
 
 	return
 }
-
-/***********************************************/
