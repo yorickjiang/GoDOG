@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 216" width="1080" height="216" role="img" aria-labelledby="title">
+  <title id="title">GoDOG — Golang Downloader Of GNSS</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".3">
+      <stop stop-color="#09192e"/>
+      <stop offset="1" stop-color="#0b3251"/>
+    </linearGradient>
+    <linearGradient id="earth" x2="0" y2="1">
+      <stop stop-color="#166183"/>
+      <stop offset="1" stop-color="#0b2b49"/>
+    </linearGradient>
+    <pattern id="stars" width="154" height="92" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="35" r="1" fill="#b5edff"/>
+      <circle cx="120" cy="68" r="1.2" fill="#71c0ef"/>
+      <circle cx="76" cy="9" r=".8" fill="#fff"/>
+    </pattern>
+    <g id="satellite">
+      <path d="M-26 0H26 M0 -12V-23" stroke="#e6f9ff" stroke-width="4"/>
+      <path d="M24 -10H72V10H24Z M-24 -10H-72V10H-24Z" fill="#17629e" stroke="#8de6ff" stroke-width="1.5"/>
+      <path d="M36 -10V10 M48 -10V10 M60 -10V10 M24 0H72 M-36 -10V10 M-48 -10V10 M-60 -10V10 M-24 0H-72" stroke="#8de6ff"/>
+      <rect x="-15" y="-16" width="30" height="32" rx="4" fill="#eff9ff"/>
+      <path d="M-15 6H15V12Q15 16 11 16H-11Q-15 16 -15 12Z" fill="#86bedc"/>
+      <path d="M-7 16H7L10 22H-10Z" fill="#61f5db"/>
+    </g>
+    <path id="horizon" d="M480 225Q780 89 1100 197"/>
+  </defs>
+  <rect width="1080" height="216" rx="14" fill="url(#sky)"/>
+  <path fill="url(#stars)" opacity=".55" d="M400 0H1060V210H400Z"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g font-size="88" font-weight="700" letter-spacing="-3">
+      <text x="64" y="119" fill="#55e5d4">Go</text>
+      <text x="180" y="119" fill="#f1f8ff">DOG</text>
+    </g>
+    <text x="69" y="163" font-size="24" letter-spacing=".7" fill="#bad9ef">Golang Downloader Of GNSS</text>
+  </g>
+  <g fill="none" stroke="#6cb8e5" opacity=".45">
+    <path d="M415 199Q632 -39 1080 68"/>
+    <path d="M512 0Q820 213 1080 32" stroke-dasharray="5 6"/>
+    <path d="M543 216Q749 12 1003 0"/>
+  </g>
+  <path d="M480 225Q780 89 1100 197V225Z" fill="url(#earth)"/>
+  <g fill="none">
+    <path stroke="#52c8e8" opacity=".42" d="M560 216Q817 120 1080 211 M661 216Q820 169 993 216 M688 161L612 216 M750 153L714 216 M816 149V216 M882 151L920 216 M943 157L1026 216"/>
+    <use xlink:href="#horizon" stroke="#3ddadf" stroke-width="9" opacity=".13"/>
+    <use xlink:href="#horizon" stroke="#89f9ee" stroke-width="2"/>
+    <path d="M568 87L796 150L997 51 M796 150L754 43" stroke="#67efda" stroke-width="1.8" stroke-dasharray="5 5"/>
+  </g>
+  <use xlink:href="#satellite" transform="translate(568 87) rotate(-26) scale(.64)"/>
+  <use xlink:href="#satellite" transform="translate(754 43) rotate(-12)"/>
+  <use xlink:href="#satellite" transform="translate(997 51) rotate(24) scale(.75)"/>
+  <g fill="#61f5db">
+    <circle cx="796" cy="150" r="18" opacity=".16"/>
+    <circle cx="796" cy="150" r="10" opacity=".35"/>
+    <circle cx="796" cy="150" r="4.5" stroke="#fff" stroke-width="2"/>
+  </g>
+</svg>

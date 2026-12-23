@@ -1,0 +1,12 @@
+{
+  "start time": "GPST 2025 1 1 0 0 0",
+  "end time": "GPST 2025 1 1 0 0 0",
+  "goroutine num": 1,
+  "retry num": 2,
+  "tasks": [
+    {
+      "type": "atx2_sat_igs",
+      "path": "disk/igs20_sat.atx2"
+    }
+  ]
+}
